@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OB-SIM · Simulasi Perdarahan Pascasalin (PPH)</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand-plaque">OB-SIM · PPH <small>RESUSITASI</small></div>
+      <div class="pt-meta">
+        <b id="ptName"></b>
+        <span id="ptSub"></span>
+      </div>
+      <div class="clock-box">
+        <div>
+          <small id="clockModeLbl">Mode Aksi</small>
+          <div class="clock-val num" id="clock" aria-label="Jam simulasi">00:00</div>
+        </div>
+        <span class="clock-delta" id="clockDelta">+00:00</span>
+      </div>
+      <div class="hdr-btns">
+        <button class="hbtn learn-btn" id="learnBtn" title="Aktifkan/matikan panduan klinis langkah demi langkah">🎓 Belajar: ON</button>
+        <button class="hbtn active" id="timeModeBtn" title="Ganti antara Mode Aksi (waktu maju per tindakan) dan Mode Real-time">Mode: Aksi</button>
+        <button class="hbtn" id="waitBtn" title="Observasi / lanjutkan waktu simulasi +1 menit">+1 mnt</button>
+        <button class="hbtn hidden" id="speed" aria-label="Kecepatan simulasi">1×</button>
+        <button class="hbtn hidden" id="pause">Jeda</button>
+        <button class="hbtn" id="refBtn" title="Panduan klinis & kamus istilah obstetri (QBL, MEOWS, E-MOTIVE, KBI, UBT)">📖 Kamus &amp; Pedoman</button>
+        <button class="hbtn" id="menu">Kasus</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT RAIL: Compact Vitals Telemetry + MEOWS + QBL + E-MOTIVE -->
+      <aside id="telemetry" aria-label="Tanda vital, MEOWS, dan E-MOTIVE">
+        <div class="rail-head">TANDA VITAL &amp; PERFUSI</div>
+        <section id="vitals">
+          <div class="vt" id="v-hr"><small>Nadi</small><strong class="num"></strong></div>
+          <div class="vt" id="v-bp"><small>TD</small><strong class="num"></strong></div>
+          <div class="vt" id="v-rr"><small>Napas</small><strong class="num"></strong></div>
+          <div class="vt" id="v-spo2"><small>SpO₂</small><strong class="num"></strong></div>
+          <div class="vt" id="v-temp"><small>Suhu</small><strong class="num"></strong></div>
+          <div class="vt" id="v-si"><small>Shock Idx</small><strong class="num"></strong></div>
+        </section>
+
+        <div class="rail-scores">
+          <button class="vt" id="v-meows" title="Modified Early Obstetric Warning System — 1 merah atau 2 kuning wajib evaluasi segera"><small>MEOWS (Skor Peringatan)</small><strong class="num"></strong></button>
+          <button class="vt" id="v-qbl" title="QBL = Quantitative Blood Loss (Jumlah Darah Terukur objektif dari drape + timbang kasa/underpad)"><small>Jumlah Darah (QBL)</small><strong class="num"></strong></button>
+        </div>
+
+        <div class="rail-head">BUNDEL E-MOTIVE</div>
+        <section id="emotive" aria-label="Pelacak bundel E-MOTIVE"></section>
+      </aside>
+
+      <!-- CENTER COLUMN: Tall Main Animation / Procedure Stage -->
+      <section id="left">
+        <div class="stage-toprow">
+          <div class="views" id="views" role="tablist" aria-label="Tampilan klinis"></div>
+        </div>
+        <div id="coachBar" class="coach-bar hidden" aria-live="polite"></div>
+        <div class="stagewrap">
+          <div class="stage" id="stage">
+            <div class="view" id="view"></div>
+            <div class="finding hidden" id="finding" aria-live="polite"></div>
+          </div>
+        </div>
+        <button class="ticker" id="ticker">
+          <span class="msg" id="tickerMsg"></span>
+          <span class="more">Log ▸</span>
+        </button>
+      </section>
+
+      <!-- RIGHT RAIL: Action Dock & 4T Working Diagnosis -->
+      <aside id="dock">
+        <div class="dtabs" id="dtabs" role="tablist" aria-label="Kelompok tindakan"></div>
+        <div id="actions"></div>
+        <div class="dx">
+          <div class="lbl">Diagnosis Kerja 4T (klik tandai + / −)</div>
+          <div class="tees" id="tees"></div>
+          <button class="end" id="endBtn">Akhiri Kasus &amp; Debrief OSCE</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="disclaimer" id="disclaimerBar"></footer>
+  </div>
+
+  <div id="toast" class="hidden" role="status"></div>
+  <div id="veil" class="veil hidden"></div>
+
+  <script src="data/clinical-rules.js"></script>
+  <script src="data/sprites.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/views/bay.js"></script>
+  <script src="js/views/speculum.js"></script>
+  <script src="js/views/kbi.js"></script>
+  <script src="js/views/usg.js"></script>
+  <script src="js/views/scale.js"></script>
+  <script>window.OBSIM.api.boot();</script>
+</body>
+</html>
