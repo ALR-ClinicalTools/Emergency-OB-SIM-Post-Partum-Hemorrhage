@@ -560,6 +560,14 @@ body.mobile-app .scale-grid,
 body.mobile-app .usg-grid {
   grid-template-columns: 1fr !important;
 }
+body.mobile-app .qbl-tray {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px;
+}
+body.mobile-app .qbl-card-img { height: 74px; }
+body.mobile-app .qbl-guide-grid { grid-template-columns: 1fr; }
+body.mobile-app .qbl-item-row { grid-template-columns: 48px 1fr auto; gap: 7px; }
+body.mobile-app .qbl-mini-img { width: 48px; height: 38px; }
 
 /* Non-blocking Finding & Toast positioning above bottom nav */
 body.mobile-app .finding {
