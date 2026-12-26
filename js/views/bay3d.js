@@ -39,7 +39,7 @@
 
   /* Camera Spherical Orbit Presets */
   const CAM_PRESETS = {
-    suite:    { theta: 0.22, phi: 1.18, radius: 4.85, tx: 0.05, ty: 0.78, tz: 0.12 },
+    suite:    { theta: 0.14, phi: 1.16, radius: 4.45, tx: 0.02, ty: 0.84, tz: -0.05 },
     patient:  { theta: 0.22, phi: 1.02, radius: 2.20, tx: -0.34, ty: 0.96, tz: 0.08 },
     litho:    { theta: 1.08, phi: 1.12, radius: 2.65, tx: 0.65, ty: 0.86, tz: 0.06 },
     specDive: { theta: 1.54, phi: 1.38, radius: 0.88, tx: 0.50, ty: 0.82, tz: 0.00 },
@@ -1208,9 +1208,10 @@
     const pillow = addMesh(THREE, bed, new THREE.BoxGeometry(0.46, 0.14, 0.64), toonMat(THREE, 0xf8fbfe), -0.78, 0.75, 0);
     pillow.rotation.z = -0.14;
 
-    addMesh(THREE, bed, new THREE.CylinderGeometry(0.016, 0.016, 1.38, 10), chromeM, -0.18, 0.94, -0.52).rotation.z = Math.PI / 2;
+    // Folded-down resuscitation bed rails for unobstructed bedside clinical access
+    addMesh(THREE, bed, new THREE.CylinderGeometry(0.015, 0.015, 1.38, 10), chromeM, -0.18, 0.76, -0.52).rotation.z = Math.PI / 2;
     for (const rx of [-0.74, -0.32, 0.10, 0.40]) {
-      addMesh(THREE, bed, new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), chromeM, rx, 0.76, -0.52);
+      addMesh(THREE, bed, new THREE.CylinderGeometry(0.013, 0.013, 0.20, 8), chromeM, rx, 0.66, -0.52);
     }
     addMesh(THREE, bed, new THREE.CylinderGeometry(0.015, 0.015, 1.12, 10), chromeM, -0.06, 0.58, 0.52).rotation.z = Math.PI / 2;
 
@@ -1328,16 +1329,17 @@
     addMesh(THREE, ubtGrp, new THREE.SphereGeometry(0.055, 14, 12),
       new THREE.MeshStandardMaterial({ color: 0x6ef0b4, transparent: true, opacity: 0.75, roughness: 0.2 }), 1.12, 0.56, 0.36, false);
 
-    /* 5. 4 Nendoroid-Grade Chibi-Anime Medical Team Members (Inspired Directly by Alrein's 4 References!) */
+    /* 5. 4 Nendoroid-Grade Chibi-Anime Medical Team Members (Neutral Original Cast — All Facing the Patient!) */
     const doc = buildStaffChibi(THREE, {
-      topColor: 0x4b5563, pantColor: 0x3b4350, shoeColor: 0x353c47,
-      scrubTex: createScrubTex(THREE, { baseHex: '#4b5563', trimHex: '#2f3640', skinHex: '#f0cbb0', embroidery: 'Dokter Jaga', subEmb: 'PPDS EM' }),
-      skin: 0xf0cbb0, skinHex: '#f0cbb0', hairColor: 0x241a18,
-      scrubCap: true, glasses: true, stubble: true, thickBrow: true, maleStyle: true, steth: true, clipboard: true,
+      topColor: 0x3b495e, pantColor: 0x2f3b4d, shoeColor: 0x2c3440,
+      scrubTex: createScrubTex(THREE, { baseHex: '#3b495e', trimHex: '#253040', skinHex: '#f2ceb4' }),
+      skin: 0xf2ceb4, skinHex: '#f2ceb4', hairColor: 0x262022,
+      spikyTop: true, maleStyle: true, lanyard: true, steth: true, clipboard: true,
       initMood: 'focused'
     });
-    doc.root.position.set(-0.98, 0, 0.96);
-    doc.root.rotation.y = 0.48; // 3/4 view toward camera & bed so face + EMERGENCY cap + glasses shine!
+    // Far-left bedside, facing directly toward the patient's chest & abdomen!
+    doc.root.position.set(-0.36, 0, -0.84);
+    doc.root.rotation.y = 0.22;
     scene.add(doc.root);
 
     const midwife = buildStaffChibi(THREE, {
@@ -1346,8 +1348,9 @@
       hijab: true, hijabColor: 0x38bfb4, mask: true, maskColor: 0xe6fcfb, lanyard: true,
       skin: 0xf4d3ba, skinHex: '#f4d3ba', initMood: 'focused'
     });
-    midwife.root.position.set(0.96, 0, 0.86);
-    midwife.root.rotation.y = -0.50;
+    // Far-right bedside, facing directly toward the patient's abdomen & pelvis!
+    midwife.root.position.set(0.48, 0, -0.84);
+    midwife.root.rotation.y = -0.34;
     scene.add(midwife.root);
 
     const nurse = buildStaffChibi(THREE, {
@@ -1356,8 +1359,9 @@
       hairColor: 0x523426, sideBun: true, mask: true, maskColor: 0xe6f5ff,
       skin: 0xf3d1b7, skinHex: '#f3d1b7', initMood: 'focused'
     });
-    nurse.root.position.set(-0.46, 0, -0.94);
-    nurse.root.rotation.y = 0.18;
+    // Head-left beside IV pole, facing directly right toward the patient!
+    nurse.root.position.set(-1.42, 0, -0.22);
+    nurse.root.rotation.y = 1.36;
     scene.add(nurse.root);
 
     const obgyn = buildStaffChibi(THREE, {
@@ -1366,8 +1370,9 @@
       glasses: true, steth: true, gloveColor: 0xefc9ad,
       skin: 0xefc9ad, skinHex: '#efc9ad', initMood: 'calm'
     });
-    obgyn.root.position.set(3.2, 0, 0.20);
-    obgyn.root.rotation.y = -0.78;
+    // Walks in to foot-right of the bed, facing directly left toward the patient!
+    obgyn.root.position.set(3.2, 0, -0.14);
+    obgyn.root.rotation.y = -1.42;
     obgyn.root.visible = false;
     scene.add(obgyn.root);
 
@@ -1556,8 +1561,8 @@
     if (S.aortaOn) refs.aortaRing.scale.setScalar(0.88 + 0.18 * Math.sin(clockT * 6));
     refs.ubtGrp.visible = S.did.ubt !== undefined;
 
-    /* Animate 4 Nendoroid Chibi Staff */
-    let tgtDocX = -0.98, tgtDocZ = 0.96, tgtDocY = 0, tgtDocYaw = 0.48;
+    /* Animate 4 Nendoroid Chibi Staff — All Focused & Facing Directly Toward the Patient */
+    let tgtDocX = -0.36, tgtDocZ = -0.84, tgtDocY = 0, tgtDocYaw = 0.22;
     if (inLitho) {
       tgtDocX = camState.diving ? 1.55 : 1.18;
       tgtDocZ = camState.diving ? 0.58 : 0.02;
@@ -1566,7 +1571,7 @@
     } else if (inKbi) {
       tgtDocX = 0.78; tgtDocZ = 0.58; tgtDocY = 0; tgtDocYaw = -Math.PI * 0.70;
     } else if (massaging || S.aortaOn) {
-      tgtDocX = -0.14; tgtDocZ = 0.78; tgtDocY = 0; tgtDocYaw = Math.PI;
+      tgtDocX = -0.16; tgtDocZ = -0.72; tgtDocY = 0; tgtDocYaw = 0.06;
     }
     refs.doc.root.position.x += (tgtDocX - refs.doc.root.position.x) * ease;
     refs.doc.root.position.z += (tgtDocZ - refs.doc.root.position.z) * ease;
@@ -1578,8 +1583,8 @@
 
     refs.doc.specTool.visible = inLitho;
     refs.doc.torso.position.y = 0.35 + Math.sin(clockT * 2.8) * 0.010;
-    refs.doc.head.rotation.x = (!inLitho && !inKbi && !massaging) ? -0.10 : 0.05;
-    refs.doc.head.rotation.y = (!inLitho && !inKbi && !massaging) ? Math.sin(clockT * 1.1) * 0.14 : 0;
+    refs.doc.head.rotation.x = 0.14; // Gaze gently down toward the patient on the bed
+    refs.doc.head.rotation.y = (!inLitho && !inKbi && !massaging) ? Math.sin(clockT * 1.1) * 0.12 : 0;
     refs.doc.face.draw({ mood: ctrl ? 'calm' : 'focused', blink: ((clockT + 1.3) % 4.9) > 4.7 ? 1 : 0 });
     if (inLitho) {
       refs.doc.legs.forEach(l => { l.hip.rotation.x = -1.05; l.kn.rotation.x = 1.05; });
@@ -1617,12 +1622,14 @@
       refs.doc.arms[1].el.rotation.set(-0.42, 0, 0);
     }
 
-    const mwX = inLitho ? 0.18 : 0.96, mwZ = inLitho ? 1.18 : 0.86;
+    const mwX = inLitho ? 0.36 : 0.48, mwZ = inLitho ? -0.86 : -0.84;
+    const mwYaw = inLitho ? -0.12 : -0.34;
     refs.midwife.root.position.x += (mwX - refs.midwife.root.position.x) * ease;
     refs.midwife.root.position.z += (mwZ - refs.midwife.root.position.z) * ease;
+    refs.midwife.root.rotation.y += (mwYaw - refs.midwife.root.rotation.y) * ease;
     refs.midwife.torso.position.y = 0.35 + Math.sin(clockT * 2.6 + 1.1) * 0.010;
-    refs.midwife.head.rotation.x = -0.10;
-    refs.midwife.head.rotation.y = Math.sin(clockT * 0.9) * 0.14;
+    refs.midwife.head.rotation.x = 0.14; // Looking down toward patient
+    refs.midwife.head.rotation.y = Math.sin(clockT * 0.9) * 0.10;
     refs.midwife.face.draw({ mood: 'focused', blink: ((clockT + 2.7) % 4.6) > 4.4 ? 1 : 0 });
     refs.midwife.arms[0].sh.rotation.set(-0.35 + Math.sin(clockT * 2.4) * 0.08, 0, -0.14);
     refs.midwife.arms[1].sh.rotation.set(-0.30 + Math.cos(clockT * 2.2) * 0.08, 0, 0.14);
@@ -1631,8 +1638,8 @@
 
     const nurseBusy = showPrc || showFfp || showCryst;
     refs.nurse.torso.position.y = 0.35 + Math.sin(clockT * 2.9 + 2.2) * 0.010;
-    refs.nurse.head.rotation.x = -0.06;
-    refs.nurse.head.rotation.y = nurseBusy ? -0.35 + Math.sin(clockT * 1.5) * 0.12 : Math.sin(clockT * 0.8) * 0.12;
+    refs.nurse.head.rotation.x = 0.10;
+    refs.nurse.head.rotation.y = nurseBusy ? -0.22 + Math.sin(clockT * 1.5) * 0.10 : Math.sin(clockT * 0.8) * 0.08;
     refs.nurse.face.draw({ mood: 'focused', blink: ((clockT + 0.5) % 4.3) > 4.1 ? 1 : 0 });
     refs.nurse.arms[0].sh.rotation.set(nurseBusy ? -1.15 + Math.sin(clockT * 3) * 0.08 : -0.25, 0, -0.2);
     refs.nurse.arms[1].sh.rotation.set(-0.30, 0, 0.14);
@@ -1641,15 +1648,17 @@
       refs.obgyn.root.visible = true;
       obgynWalk = Math.min(1, obgynWalk + dt * 0.65);
       const sm = 1 - Math.pow(1 - obgynWalk, 3);
-      const obTargetX = inLitho ? 1.65 : 1.44, obTargetZ = inLitho ? 0.92 : 0.18;
+      const obTargetX = inLitho ? 1.66 : 1.44, obTargetZ = inLitho ? -0.74 : -0.14;
+      const obTargetYaw = inLitho ? -0.92 : -1.42;
       refs.obgyn.root.position.x = 3.2 - sm * (3.2 - obTargetX);
-      refs.obgyn.root.position.z = 0.18 + sm * (obTargetZ - 0.18);
+      refs.obgyn.root.position.z = -0.14 + sm * (obTargetZ - (-0.14));
+      refs.obgyn.root.rotation.y += (obTargetYaw - refs.obgyn.root.rotation.y) * ease;
       const walking = obgynWalk < 0.98;
       const wSwing = walking ? Math.sin(clockT * 9.5) : 0;
       refs.obgyn.legs[0].hip.rotation.x = wSwing * 0.35;
       refs.obgyn.legs[1].hip.rotation.x = -wSwing * 0.35;
       refs.obgyn.torso.position.y = 0.35 + Math.abs(wSwing) * 0.02 + Math.sin(clockT * 2.2) * 0.008;
-      refs.obgyn.head.rotation.x = -0.08;
+      refs.obgyn.head.rotation.x = 0.10;
       refs.obgyn.face.draw({ mood: 'calm', blink: ((clockT + 3.2) % 5.2) > 5.0 ? 1 : 0 });
       refs.obgyn.arms[0].sh.rotation.set(walking ? -wSwing * 0.3 : -0.30, 0, -0.12);
       refs.obgyn.arms[1].sh.rotation.set(walking ? wSwing * 0.3 : -0.45, 0, 0.12);
