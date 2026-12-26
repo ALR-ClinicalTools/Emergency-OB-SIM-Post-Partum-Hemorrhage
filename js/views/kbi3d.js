@@ -1,21 +1,20 @@
 /* ============================================================================
- * OB-SIM PPH — Anatomically Accurate 3D KBI (Kompresi Bimanual Interna) View
- * Directly modeled on clinical sagittal 3D bimanual compression animations:
- * - Carved-open sagittal maternal abdomen/pelvis cutaway with a REAL 3D open
- *   vaginal introitus, 3D concave vaginal lumen, posterior & anterior fornices,
- *   and ectocervix/cervical canal — the hand NEVER clips through solid skin!
- * - Continuous anatomical pink mucosal lining from vulvar introitus -> vaginal
- *   walls -> anterior/posterior fornices -> cervix -> hollow striated uterus.
- * - Real 3-stage clinical KBI animation:
- *   1) Siaga di Introitus: fingers tapered ("tangan kuncup / obstetric cone")
- *      poised right at the open vaginal introitus
- *   2) Insersi Transvaginal: hand glides smoothly THROUGH the introitus along
- *      the open 3D vaginal canal (distending the vaginal walls tangibly!)
- *   3) Kepalan di Forniks Anterior & Kompresi Bimanual: fingers curl into a
- *      firm fist inside the anterior fornix, tenting the anterior vaginal wall
- *      against the anterior uterus while the external hand indents the top
- *      abdominal wall over the fundus — visibly squeezing the hollow uterine
- *      cavity shut!
+ * OB-SIM PPH — High-Fidelity Sagittal 3D KBI (Kompresi Bimanual Interna) View
+ * Modeled 1:1 on clinical obstetric sagittal bimanual compression animations:
+ * - Maternal abdominal dome completely encloses the uterus (never pokes out!),
+ *   indenting smoothly beneath the flat cupping external abdominal hand.
+ * - Anatomically angled (-15°) carved-open vaginal canal with snug continuous
+ *   salmon-pink vaginal mucosal walls (anterior wall + anterior fornix +
+ *   posterior wall + posterior fornix) and dark-terracotta vulvar cleft/rim.
+ * - Organic human 3D surgical-gloved hands (warm ivory latex sheen, sculpted
+ *   metacarpal dorsal arch, rounded C-curve fist in the anterior fornix, and
+ *   anatomical radial thumb resting snugly against the curled index finger).
+ * - Smooth 3-stage clinical animation:
+ *   1) Siaga di Introitus: obstetric cone ("tangan kuncup") at open introitus
+ *   2) Insersi Transvaginal: glides smoothly INTO the open vaginal canal
+ *   3) Kepalan Forniks Anterior & Kompresi Bimanual: curls into compact fist
+ *      pressing the anterior fornix & lower anterior uterine wall against the
+ *      external fundal hand, visibly coapting/closing the uterine cavity!
  * ============================================================================ */
 (function (global) {
   'use strict';
@@ -32,50 +31,52 @@
   let kbiPressure = 110;
   let use2DPlate = false;
 
-  /* Smooth 0..1 insertion & compression choreography progress:
-   * 0.00 = poised at vaginal introitus (obstetric cone fingers)
-   * 0.00 -> 0.55 = gliding inside through introitus along vaginal canal
-   * 0.55 -> 1.00 = curling into fist in anterior fornix + bimanual squeeze! */
+  /* 0.00 = poised at vaginal introitus (tapered obstetric cone)
+   * 0.00 -> 0.52 = gliding smoothly through introitus along vaginal canal
+   * 0.45 -> 1.00 = curling into compact fist in anterior fornix + bimanual squeeze */
   let insertProg = 0;
 
   const KBI_2D = OBSIM.VIEWS.kbi;
 
   const cam = {
-    theta: 0.08, phi: 1.52, radius: 4.35,
-    goalTheta: 0.08, goalPhi: 1.52, goalRadius: 4.35,
+    theta: 0.04, phi: 1.54, radius: 4.55,
+    goalTheta: 0.04, goalPhi: 1.54, goalRadius: 4.55,
     dragging: false, lx: 0, ly: 0
   };
 
-  /* Striated smooth-muscle myometrium texture */
+  /* Striated smooth-muscle postpartum myometrium texture */
   function createMyometriumTex(THREE) {
     const cv = document.createElement('canvas');
     cv.width = 256; cv.height = 256;
     const ctx = cv.getContext('2d');
     const g = ctx.createLinearGradient(0, 0, 256, 256);
-    g.addColorStop(0, '#f4ab95');
-    g.addColorStop(0.5, '#e78d76');
-    g.addColorStop(1, '#cf725e');
+    g.addColorStop(0, '#f7b7a1');
+    g.addColorStop(0.5, '#ee9b83');
+    g.addColorStop(1, '#da8069');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 64; i++) {
-      ctx.strokeStyle = i % 2 ? 'rgba(255,226,214,0.24)' : 'rgba(155,58,48,0.18)';
-      ctx.lineWidth = 1.6 + (i % 3);
+    for (let i = 0; i < 72; i++) {
+      ctx.strokeStyle = i % 2 ? 'rgba(255,232,222,0.26)' : 'rgba(165,64,50,0.16)';
+      ctx.lineWidth = 1.5 + (i % 3) * 0.8;
       ctx.beginPath();
-      const y = (i / 64) * 260;
+      const y = (i / 72) * 260;
       ctx.moveTo(0, y);
-      ctx.bezierCurveTo(85, y - 12, 170, y + 12, 256, y - 3);
+      ctx.bezierCurveTo(85, y - 10, 170, y + 10, 256, y - 2);
       ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(0.42, 0.42);
+    tex.repeat.set(0.45, 0.45);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 
-  /* 3-Segment Smooth Articulated Finger */
+  /* 3-Segment Smooth Organic Articulated Finger (with spherical knuckle & joint caps) */
   function buildSmoothFinger(THREE, mat, seg1, seg2, seg3, rBase) {
     const base = new THREE.Group();
+    const mcp = new THREE.Mesh(new THREE.SphereGeometry(rBase * 1.02, 14, 12), mat);
+    base.add(mcp);
+
     const mkSeg = (len, r0, r1) => {
       const g = new THREE.Group();
       const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 16), mat);
@@ -87,287 +88,319 @@
       g.add(cap);
       return g;
     };
-    const p1 = mkSeg(seg1, rBase, rBase * 0.90);
+
+    const p1 = mkSeg(seg1, rBase, rBase * 0.89);
     base.add(p1);
     const j2 = new THREE.Group();
     j2.position.y = seg1;
     p1.add(j2);
-    const p2 = mkSeg(seg2, rBase * 0.89, rBase * 0.78);
+    const p2 = mkSeg(seg2, rBase * 0.88, rBase * 0.77);
     j2.add(p2);
     const j3 = new THREE.Group();
     j3.position.y = seg2;
     p2.add(j3);
-    const p3 = mkSeg(seg3, rBase * 0.77, rBase * 0.62);
+    const p3 = mkSeg(seg3, rBase * 0.76, rBase * 0.62);
     j3.add(p3);
     return { base, j2, j3 };
   }
 
-  /* Smooth Sculpted Translucent Surgical-Gloved Hand (Matches Reference GIF!) */
+  /* Organic Human 3D Surgical-Gloved Hand (Warm Ivory Latex Sheen + Sculpted Metacarpal Arch!)
+   * Local origin (0,0,0) = Wrist Joint Center; Forearm extends +X; Hand/Fingers extend -X. */
   function buildAnatomicalHand(THREE, isInternal) {
     const grp = new THREE.Group();
 
+    // Warm ivory-latex surgical glove material (subtle skin warmth showing through like reference GIF!)
     const gloveMat = new THREE.MeshStandardMaterial({
-      color: isInternal ? 0xd5dce2 : 0xdbe1e6,
-      roughness: 0.34,
-      metalness: 0.04
+      color: isInternal ? 0xe7dcd4 : 0xebe1d9,
+      roughness: 0.36,
+      metalness: 0.03
     });
     const armSkinMat = new THREE.MeshStandardMaterial({
-      color: 0xc28366,
+      color: 0xc98b6d,
       roughness: 0.56,
       metalness: 0.02
     });
     const cuffMat = new THREE.MeshStandardMaterial({
-      color: 0xeaf0f4,
-      roughness: 0.30,
-      metalness: 0.05
+      color: 0xf4ece6,
+      roughness: 0.32,
+      metalness: 0.04
     });
 
-    // Smooth tapered bare forearm extending right (+X)
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.205, 1.50, 24), armSkinMat);
+    // Smooth tapered bare forearm (x = +0.74 .. +1.98)
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.184, 1.28, 24), armSkinMat);
     forearm.rotation.z = Math.PI / 2;
-    forearm.position.set(1.26, 0.0, 0);
+    forearm.position.set(1.36, 0, 0);
     forearm.castShadow = true;
     grp.add(forearm);
 
-    // Surgical glove sleeve + rolled cuff bead
-    const gloveArm = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.160, 0.72, 24), gloveMat);
+    // Form-fitting surgical latex glove sleeve (x = 0.00 .. +0.75) + crisp rolled cuff bead
+    const gloveArm = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.138, 0.76, 24), gloveMat);
     gloveArm.rotation.z = Math.PI / 2;
-    gloveArm.position.set(0.45, 0.0, 0);
+    gloveArm.position.set(0.38, 0, 0);
     gloveArm.castShadow = true;
     grp.add(gloveArm);
 
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.160, 0.013, 10, 24), cuffMat);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.138, 0.010, 10, 26), cuffMat);
     cuff.rotation.y = Math.PI / 2;
-    cuff.position.set(0.80, 0.0, 0);
+    cuff.position.set(0.75, 0, 0);
     grp.add(cuff);
 
-    // Articulated wrist + smooth beveled palm
+    // Articulated Wrist Pivot at (0, 0, 0)
     const wrist = new THREE.Group();
-    wrist.position.set(0.09, 0, 0);
     grp.add(wrist);
 
-    const palmShape = new THREE.Shape();
-    palmShape.moveTo(0.05, -0.065);
-    palmShape.quadraticCurveTo(-0.16, -0.082, -0.31, -0.048);
-    palmShape.quadraticCurveTo(-0.37, 0.0, -0.31, 0.055);
-    palmShape.quadraticCurveTo(-0.15, 0.082, 0.05, 0.065);
-    palmShape.quadraticCurveTo(0.11, 0.0, 0.05, -0.065);
+    // Rounded carpal wrist transition
+    const carpus = new THREE.Mesh(new THREE.SphereGeometry(0.096, 18, 14), gloveMat);
+    carpus.scale.set(1.10, 0.74, 1.05);
+    wrist.add(carpus);
 
-    const palmGeo = new THREE.ExtrudeGeometry(palmShape, {
-      depth: 0.24,
-      bevelEnabled: true,
-      bevelThickness: 0.040,
-      bevelSize: 0.036,
-      bevelSegments: 8,
-      curveSegments: 16
-    });
-    palmGeo.translate(0, 0, -0.12);
-    const palm = new THREE.Mesh(palmGeo, gloveMat);
-    palm.castShadow = true;
-    wrist.add(palm);
-
-    // 4 Smooth Articulated Fingers
-    const fingers = [];
+    // Sculpted 4-Ray Metacarpal Palm (natural dorsal arch on top + hollow palmar concavity underneath!)
     const fSpecs = [
-      [0.145, 0.105, 0.080, 0.033,  0.096],
-      [0.165, 0.115, 0.085, 0.035,  0.032],
-      [0.155, 0.105, 0.080, 0.033, -0.032],
-      [0.125, 0.088, 0.070, 0.030, -0.094]
+      // [s1,    s2,    s3,    rBase, zOff,   mcpX,  mcpY]
+      [0.138, 0.094, 0.068, 0.032,  0.074, -0.255, 0.012], // Index (closest to viewer in sagittal view!)
+      [0.150, 0.102, 0.072, 0.034,  0.025, -0.268, 0.016], // Middle
+      [0.140, 0.094, 0.068, 0.032, -0.025, -0.258, 0.013], // Ring
+      [0.114, 0.078, 0.058, 0.028, -0.072, -0.238, 0.006]  // Pinky
     ];
-    for (const [s1, s2, s3, r, zOff] of fSpecs) {
+
+    // Smooth dorsal-palmar bridge & metacarpal rays
+    const palmBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.115, 10, 16), gloveMat);
+    palmBridge.rotation.x = Math.PI / 2;
+    palmBridge.position.set(-0.14, 0.008, 0.002);
+    palmBridge.scale.set(1.95, 1.0, 0.76);
+    palmBridge.castShadow = true;
+    wrist.add(palmBridge);
+
+    // Soft muscular thenar eminence at radial thumb base
+    const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12), gloveMat);
+    thenar.position.set(-0.105, -0.026, 0.062);
+    thenar.scale.set(1.48, 0.84, 0.88);
+    wrist.add(thenar);
+
+    const fingers = [];
+    for (const [s1, s2, s3, r, zOff, mx, my] of fSpecs) {
+      // Individual metacarpal bone ray from carpus to MCP knuckle
+      const rayLen = Math.hypot(mx, my);
+      const ray = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.18, rayLen, 14), gloveMat);
+      ray.position.set(mx * 0.5, my * 0.5 + 0.006, zOff * 0.88);
+      ray.rotation.z = Math.PI / 2 - Math.atan2(my, -mx);
+      ray.castShadow = true;
+      wrist.add(ray);
+
       const f = buildSmoothFinger(THREE, gloveMat, s1, s2, s3, r);
-      f.base.position.set(-0.32, 0.0, zOff);
+      f.base.position.set(mx, my, zOff);
       f.base.rotation.z = Math.PI / 2;
       wrist.add(f.base);
       fingers.push(f);
     }
 
-    // Articulated Thumb
-    const thumb = buildSmoothFinger(THREE, gloveMat, 0.125, 0.10, 0.072, 0.036);
-    thumb.base.position.set(-0.13, -0.035, 0.135);
-    thumb.base.rotation.set(-0.30, 0.25, Math.PI * 0.64);
+    // Anatomical Radial Thumb (arises from radial-palmar CMC joint and curls naturally beside the index finger!)
+    const thumb = buildSmoothFinger(THREE, gloveMat, 0.118, 0.088, 0.064, 0.034);
+    thumb.base.position.set(-0.088, -0.028, 0.082);
+    thumb.base.rotation.set(0.10, -0.15, Math.PI * 0.58);
     wrist.add(thumb.base);
 
     return { grp, wrist, fingers, thumb };
   }
 
   /* ==========================================================================
-   * Dynamic Sagittal Anatomy Builder (Rebuilds Clean Extruded Meshes smoothly
-   * whenever indentation / vaginal distension / uterine squeeze changes!)
+   * Precision Coupled Sagittal Anatomy (Maternal Abdomen + Snug Vaginal Sleeve
+   * + Hollow Postpartum Uterus & Open Cervical Os)
    * ========================================================================== */
 
-  /* 1. Maternal Abdomen & Pelvis Cutaway WITH CARVED-OPEN VAGINAL CANAL!
-   *    Look at the path:
-   *    - Top abdominal skin indents smoothly (`abdIndent`) directly under external hand!
-   *    - Suprapubic mound curves down to anterior introitus lip at (0.64, -0.26)
-   *    - CARVES DEEP INWARD along the upper vaginal roof to (-0.28, -0.10) & around uterus bed,
-   *      then back out along the lower vaginal floor to posterior introitus lip at (0.62, -0.78)!
-   *    -> ZERO solid skin across the vaginal entrance! The vaginal canal is genuinely OPEN in 3D! */
-  function createMaternalBodyGeo(THREE, abdIndent, fornixTent) {
+  /* 1. Maternal Abdomen & Pelvis Cutaway:
+   *    - Top abdominal dome curves COMPLETELY OVER the entire uterine fundus
+   *      (0.32+ clearance so uterus NEVER pokes out of the abdomen!).
+   *    - Right pelvic face carves inward along the exact outer contour of the
+   *      angled (-15°) vaginal canal so the vaginal mucosa sits 100% flush! */
+  function createMaternalBodyGeo(THREE, canalOpen, fornixTent, abdIndent) {
     const s = new THREE.Shape();
-    s.moveTo(-2.15, -1.12);
-    s.lineTo(-2.15,  0.88);
-    // Smooth domed maternal abdomen (indents downward under external hand!)
-    s.bezierCurveTo(
-      -1.50, 1.06 - abdIndent * 0.16,
-      -0.78, 1.00 - abdIndent * 0.36,
-      -0.12, 0.72 - abdIndent * 0.18
-    );
-    // Suprapubic & mons pubis curve down to UPPER LIP OF VAGINAL INTROITUS (0.64, -0.25)
-    s.bezierCurveTo(0.36, 0.52, 0.64, 0.18, 0.64, -0.25);
+    s.moveTo(-2.18, -1.16);
+    s.lineTo(-2.18,  0.92);
 
-    // CARVE INWARD ALONG ANTERIOR VAGINAL ROOF -> ANTERIOR FORNIX! (Open tunnel!)
+    // Smooth domed maternal abdominal wall enclosing the entire uterine fundus!
     s.bezierCurveTo(
-      0.42, -0.20 + fornixTent * 0.12,
-      0.20, -0.10 + fornixTent * 0.24,
-      0.02, -0.18 + fornixTent * 0.20
+      -1.56, 1.06 - abdIndent * 0.12,
+      -0.94, 1.04 - abdIndent * 0.22,
+      -0.32, 0.86 - abdIndent * 0.18
     );
-    // Curve behind cervical/posterior fornix seat down to POSTERIOR VAGINAL FLOOR
-    s.bezierCurveTo(-0.22, -0.34, -0.22, -0.68, 0.02, -0.74);
-    // Run outward along posterior vaginal floor to LOWER LIP OF VAGINAL INTROITUS (0.60, -0.78)
-    s.bezierCurveTo(0.24, -0.78, 0.44, -0.78, 0.60, -0.78);
+    // Suprapubic slope & rounded mons pubis down to UPPER VAGINAL INTROITUS (0.58, -0.22)
+    s.bezierCurveTo(0.24, 0.68 - abdIndent * 0.06, 0.60, 0.26, 0.58, -0.22 + canalOpen * 0.02);
 
-    // Perineal body & gluteal lower contour
-    s.bezierCurveTo(0.62, -1.00, 0.26, -1.14, -0.45, -1.14);
-    s.lineTo(-2.15, -1.12);
+    // SMOOTH SLOPED ANTERIOR VAGINAL ROOF -> ANTERIOR FORNIX (hugs sloped dorsum of wrist & fist, NO boxy corner!)
+    const fx = -0.10 - fornixTent * 0.06;
+    const fy = -0.46 + fornixTent * 0.09;
+    s.bezierCurveTo(
+      0.34, -0.27 + canalOpen * 0.02,
+      0.08, -0.35 + fornixTent * 0.08,
+      fx,   fy
+    );
+    // Smooth curve around anterior/posterior cervix seat down to POSTERIOR VAGINAL FLOOR
+    s.bezierCurveTo(
+      -0.25, -0.58,
+      -0.28, -0.80,
+      -0.14, -0.81
+    );
+    // Run up-right along posterior vaginal floor to LOWER VAGINAL INTROITUS (0.56, -0.62)
+    s.bezierCurveTo(
+      0.08, -0.77 - canalOpen * 0.03,
+      0.34, -0.69 - canalOpen * 0.03,
+      0.56, -0.62 - canalOpen * 0.03
+    );
+
+    // Vertical perineal & lower gluteal contour matching reference GIF right edge!
+    s.bezierCurveTo(0.57, -0.92, 0.48, -1.14, -0.35, -1.16);
+    s.closePath();
 
     const geo = new THREE.ExtrudeGeometry(s, {
       depth: 0.78,
       bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.05,
+      bevelThickness: 0.07,
+      bevelSize: 0.045,
       bevelSegments: 7,
-      curveSegments: 24
+      curveSegments: 26
     });
-    // Position cut plane at z = -0.02 so internal hand (z = +0.02) sits right inside the carved canal!
-    geo.translate(0, 0, -0.84);
+    geo.translate(0, 0, -0.83);
     return geo;
   }
 
-  /* 2. Continuous Pink Mucosal Vaginal Walls (Anterior Wall + Anterior Fornix + Posterior Wall)
-   *    + Dark-Crimson 3D Concave Vaginal Lumen Back-Trough + 3D Oval Vulvar Introitus Rim!
-   *    Stretches tangibly as the hand enters the introitus and tents the anterior fornix upward! */
+  /* 2. Snug Anatomical Salmon-Pink Vaginal Mucosal Lining & Concave Vaginal Lumen:
+   *    - Smooth diagonal curve hugging the dorsum of the wrist & knuckles right into the anterior cervix! */
   function createVaginaWallGeo(THREE, canalOpen, fornixTent) {
-    const results = {};
+    const fx = -0.09 - fornixTent * 0.06;
+    const fy = -0.47 + fornixTent * 0.09;
 
-    // A. Anterior Vaginal Wall + Anterior Fornix Arch (pink mucosa wrapping SNUGLY over the gloved hand & knuckles!)
+    // A. Smooth Curved Anterior Vaginal Mucosal Wall + Anterior Fornix Arch (NO sharp 90-degree corner!)
     const ant = new THREE.Shape();
-    // Starts at upper introitus (0.64, -0.25) -> arches snugly over knuckles -> joins anterior cervix (-0.06, -0.30)
-    const fy = -0.21 + fornixTent * 0.19 + canalOpen * 0.03;
-    ant.moveTo(0.65, -0.24 + canalOpen * 0.02);
-    ant.bezierCurveTo(0.42, -0.19 + canalOpen * 0.04, 0.20, fy + 0.06, -0.05, -0.26 + fornixTent * 0.13);
-    ant.lineTo(-0.10, -0.35 + fornixTent * 0.11);
-    ant.bezierCurveTo(0.18, fy - 0.02, 0.40, -0.26 + canalOpen * 0.03, 0.63, -0.31 + canalOpen * 0.02);
+    ant.moveTo(0.58, -0.22 + canalOpen * 0.02);
+    ant.bezierCurveTo(
+      0.34, -0.27 + canalOpen * 0.02,
+      0.08, -0.34 + fornixTent * 0.08,
+      fx,   fy + 0.02
+    );
+    ant.quadraticCurveTo(
+      fx - 0.08, fy - 0.06,
+      -0.14 - fornixTent * 0.05, -0.60 + fornixTent * 0.06
+    );
+    // Inner mucosal surface hugging dorsum of hand back out to upper introitus
+    ant.lineTo(-0.10 - fornixTent * 0.05, -0.61 + fornixTent * 0.06);
+    ant.quadraticCurveTo(
+      fx - 0.03, fy - 0.07,
+      fx + 0.04, fy - 0.02
+    );
+    ant.bezierCurveTo(
+      0.10, -0.38 + fornixTent * 0.08,
+      0.34, -0.31 + canalOpen * 0.02,
+      0.57, -0.26 + canalOpen * 0.02
+    );
     ant.closePath();
 
-    results.antGeo = new THREE.ExtrudeGeometry(ant, {
-      depth: 0.34, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 5, curveSegments: 22
+    const antGeo = new THREE.ExtrudeGeometry(ant, {
+      depth: 0.33, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelSegments: 4, curveSegments: 26
     });
-    results.antGeo.translate(0, 0, -0.32);
+    antGeo.translate(0, 0, -0.31);
 
-    // B. Posterior Vaginal Wall + Posterior Fornix (pink mucosa curving UNDER the gloved hand & wrist!)
+    // B. Snug Posterior Vaginal Mucosal Wall + Posterior Fornix
     const post = new THREE.Shape();
-    const py = -0.70 - canalOpen * 0.05;
-    post.moveTo(0.62, -0.72 - canalOpen * 0.04);
-    post.bezierCurveTo(0.40, py, 0.16, py - 0.02, -0.12, -0.60);
-    post.lineTo(-0.16, -0.68);
-    post.bezierCurveTo(0.15, py - 0.10, 0.40, py - 0.08, 0.60, -0.80 - canalOpen * 0.04);
+    post.moveTo(-0.19, -0.74);
+    post.bezierCurveTo(0.05, -0.72 - canalOpen * 0.03, 0.33, -0.64 - canalOpen * 0.03, 0.56, -0.58 - canalOpen * 0.03);
+    post.lineTo(0.56, -0.62 - canalOpen * 0.03);
+    post.bezierCurveTo(0.33, -0.68 - canalOpen * 0.03, 0.05, -0.77 - canalOpen * 0.03, -0.21, -0.79);
     post.closePath();
 
-    results.postGeo = new THREE.ExtrudeGeometry(post, {
-      depth: 0.34, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 5, curveSegments: 22
+    const postGeo = new THREE.ExtrudeGeometry(post, {
+      depth: 0.33, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelSegments: 4, curveSegments: 26
     });
-    results.postGeo.translate(0, 0, -0.32);
+    postGeo.translate(0, 0, -0.31);
 
-    // C. Deep Dark-Crimson Concave Vaginal Lumen Back Wall (behind the hand, z = -0.31, so the open canal is unmistakably a hollow 3D cavity!)
+    // C. Recessed Dark-Terracotta Vaginal & Cervical Fornix Lumen Back-Wall
     const lum = new THREE.Shape();
-    lum.moveTo(0.64, -0.28 + canalOpen * 0.03);
-    lum.bezierCurveTo(0.40, -0.20 + canalOpen * 0.04, 0.18, fy + 0.02, -0.08, -0.30 + fornixTent * 0.12);
-    lum.lineTo(-0.14, -0.64);
-    lum.bezierCurveTo(0.16, py - 0.04, 0.40, py - 0.02, 0.61, -0.76 - canalOpen * 0.04);
+    lum.moveTo(0.57, -0.25 + canalOpen * 0.02);
+    lum.bezierCurveTo(0.34, -0.30 + canalOpen * 0.02, 0.08, -0.37 + fornixTent * 0.08, fx - 0.02, fy - 0.02);
+    lum.quadraticCurveTo(fx - 0.08, fy - 0.08, -0.15, -0.62);
+    lum.lineTo(-0.20, -0.76);
+    lum.bezierCurveTo(0.05, -0.74 - canalOpen * 0.03, 0.33, -0.66 - canalOpen * 0.03, 0.56, -0.60 - canalOpen * 0.03);
     lum.closePath();
 
-    results.lumGeo = new THREE.ExtrudeGeometry(lum, { depth: 0.10, bevelEnabled: false, curveSegments: 20 });
-    results.lumGeo.translate(0, 0, -0.38);
+    const lumGeo = new THREE.ExtrudeGeometry(lum, { depth: 0.09, bevelEnabled: false, curveSegments: 24 });
+    lumGeo.translate(0, 0, -0.37);
 
-    return results;
+    return { antGeo, postGeo, lumGeo };
   }
 
-  /* 3. Dynamic Hollow Anteverted Postpartum Uterus + Cervix Opening Directly into Vagina!
-   *    - External cervical os sits at (-0.09, -0.47), opening straight into the vaginal canal!
-   *    - Anterior lower uterine wall indents inward where the internal fist presses the anterior fornix!
-   *    - Posterior & fundal wall indents downward where the external hand presses the abdomen!
-   *    - Inner hollow endometrial cavity visibly narrows & closes shut as `squeeze` (0..1) increases! */
+  /* 3. Dynamic Hollow Postpartum Uterus + Cervix (100% Enclosed Inside Maternal Abdomen!):
+   *    - Runs diagonally (~44°) from cervix (-0.16, -0.68) up-left to broad pear fundus (-1.18, +0.46).
+   *    - Lower anterior uterine wall indents inward-left right where the internal fist tents the anterior fornix!
+   *    - Upper fundal/posterior wall indents downward-right beneath the external abdominal hand!
+   *    - Hollow inner endometrial cavity tapers into an open cervical canal & visibly coapts/closes under KBI! */
   function createDynamicUterusGeo(THREE, squeeze, boggy) {
-    // Uterus centerline runs diagonally from cervix (-0.10, -0.46) up-left to fundus (-1.08, 0.56)
-    const expand = boggy * 0.10 * (1 - squeeze * 0.7);
-    const antPush = squeeze * 0.19; // Anterior wall pushed inward-left by internal fist in anterior fornix!
-    const postPush = squeeze * 0.16; // Posterior/fundal wall pushed downward-right by external hand!
+    const exp = boggy * 0.07 * (1 - squeeze * 0.75);
+    const antPush  = squeeze * 0.17; // Pushed up-left by internal fist in anterior fornix
+    const postPush = squeeze * 0.15; // Pushed down-right by external hand on abdominal fundus
+    const cavClose = squeeze * 0.76; // Coapts inner hollow endometrial cavity
 
     const ut = new THREE.Shape();
-    // Start at Anterior Cervical Lip (-0.06, -0.32) — connects seamlessly to Anterior Vaginal Fornix!
-    ut.moveTo(-0.06 - antPush * 0.25, -0.31 + antPush * 0.35);
-    // Anterior uterine wall curving up to fundus (indents visibly above anterior fornix!)
+    // Start at Anterior Cervical Lip (-0.12, -0.59) — joins anterior vaginal fornix seamlessly!
+    ut.moveTo(-0.12 - antPush * 0.24, -0.59 + antPush * 0.28);
+
+    // Lower & Mid Anterior Uterine Wall (indented directly by the curled fist in the anterior fornix!)
     ut.bezierCurveTo(
-      -0.18 - antPush * 0.95,  0.02 + antPush * 0.30,
-      -0.46 - antPush * 0.55 + expand, 0.54 - postPush * 0.25 + expand,
-      -0.96 + postPush * 0.20, 0.68 - postPush * 0.32 + expand
+      -0.20 - antPush * 0.95, -0.24 + antPush * 0.24,
+      -0.48 - antPush * 0.45 + exp, 0.34 - postPush * 0.26 + exp,
+      -0.98 + postPush * 0.18, 0.56 - postPush * 0.34 + exp
     );
-    // Broad rounded Uterine Fundus dome at top-left
+    // Broad Rounded Pear-Shaped Fundus Dome (stays well below y = 0.85 abdominal skin!)
     ut.bezierCurveTo(
-      -1.26 + postPush * 0.25 - expand, 0.66 - postPush * 0.35 + expand,
-      -1.36 + postPush * 0.30 - expand, 0.32 - postPush * 0.25,
-      -1.16 + postPush * 0.35, -0.02 - postPush * 0.15
+      -1.28 + postPush * 0.22 - exp, 0.56 - postPush * 0.34 + exp,
+      -1.42 + postPush * 0.26 - exp, 0.24 - postPush * 0.22,
+      -1.22 + postPush * 0.30, -0.10 - postPush * 0.12
     );
-    // Posterior uterine wall sloping down to Posterior Cervical Lip (-0.15, -0.62) — connects to Posterior Fornix!
+    // Posterior Uterine Wall sloping smoothly down to Posterior Cervical Lip (-0.20, -0.77)
     ut.bezierCurveTo(
-      -0.88 + postPush * 0.28, -0.36,
-      -0.46, -0.58,
-      -0.14, -0.62
+      -0.94 + postPush * 0.24, -0.46,
+      -0.52, -0.72,
+      -0.20, -0.77
     );
-    // Cervical external os opening (leaves a real cervical canal channel into the vagina!)
-    ut.lineTo(-0.11, -0.53);
-    // Inner Posterior Endometrial Cavity Wall going up to fundus
-    const cavClose = squeeze * 0.78; // 0 -> 0.78 closes the hollow cavity dramatically!
-    const pCx1 = -0.45 * (1 - cavClose * 0.22) - 0.10 * cavClose;
-    const pCy1 = -0.40 * (1 - cavClose * 0.25) + 0.02 * cavClose;
+
+    // Open Cervical Canal Posterior Lip -> Inner Endometrial Cavity Posterior Wall
+    ut.lineTo(-0.18, -0.70);
     ut.bezierCurveTo(
-      pCx1, pCy1,
-      -0.88 + cavClose * 0.16, -0.10 + cavClose * 0.12,
-      -1.04 + postPush * 0.22 + cavClose * 0.10, 0.22 - postPush * 0.20
+      -0.50 + cavClose * 0.06, -0.54 + cavClose * 0.10,
+      -0.90 + cavClose * 0.14, -0.22 + cavClose * 0.14,
+      -1.08 + postPush * 0.22 + cavClose * 0.10, 0.12 - postPush * 0.16
     );
-    // Inner Fundal Cavity Dome
+    // Inner Fundal Cavity Arch
     ut.bezierCurveTo(
-      -1.12 + postPush * 0.22 + cavClose * 0.12, 0.44 - postPush * 0.28,
-      -0.96 + postPush * 0.20, 0.50 - postPush * 0.30 - cavClose * 0.08,
-      -0.78 - antPush * 0.25, 0.36 - postPush * 0.22 - cavClose * 0.10
+      -1.18 + postPush * 0.22 + cavClose * 0.12, 0.34 - postPush * 0.26,
+      -1.02 + postPush * 0.18, 0.38 - postPush * 0.28 - cavClose * 0.08,
+      -0.82 - antPush * 0.22, 0.24 - postPush * 0.22 - cavClose * 0.10
     );
-    // Inner Anterior Endometrial Cavity Wall coming back down to Anterior Cervical Canal (-0.08, -0.42)
+    // Inner Endometrial Cavity Anterior Wall tapering down to Anterior Cervical Canal (-0.14, -0.64)
     ut.bezierCurveTo(
-      -0.50 - antPush * 0.65, 0.14 - cavClose * 0.12,
-      -0.26 - antPush * 0.75, -0.14 - cavClose * 0.06,
-      -0.08 - antPush * 0.20, -0.41 + antPush * 0.25
+      -0.54 - antPush * 0.55, -0.02 - cavClose * 0.10,
+      -0.30 - antPush * 0.65, -0.34 - cavClose * 0.04,
+      -0.14 - antPush * 0.22, -0.64 + antPush * 0.26
     );
     ut.closePath();
 
     const wallGeo = new THREE.ExtrudeGeometry(ut, {
       depth: 0.34,
       bevelEnabled: true,
-      bevelThickness: 0.038,
-      bevelSize: 0.028,
+      bevelThickness: 0.036,
+      bevelSize: 0.026,
       bevelSegments: 7,
-      curveSegments: 26
+      curveSegments: 28
     });
-    wallGeo.translate(0, 0, -0.32);
+    wallGeo.translate(0, 0, -0.31);
 
-    // Dark-red inner endometrial cavity back-plate (recessed behind wallGeo so hollow lumen & cervical canal read clearly!)
+    // Deep warm crimson-terracotta 3D concave inner cavity back-wall (matches hollow uterus shading in reference GIF!)
     const back = new THREE.Shape();
-    back.moveTo(-0.08, -0.38);
-    back.bezierCurveTo(-0.34, 0.04, -0.68, 0.48, -1.02, 0.48 - postPush * 0.28);
-    back.bezierCurveTo(-1.20, 0.42 - postPush * 0.25, -1.16, 0.10, -0.92, -0.20);
-    back.bezierCurveTo(-0.62, -0.48, -0.32, -0.56, -0.12, -0.56);
+    back.moveTo(-0.14, -0.63);
+    back.bezierCurveTo(-0.36, -0.18, -0.70, 0.38, -1.04, 0.38 - postPush * 0.26);
+    back.bezierCurveTo(-1.22, 0.32 - postPush * 0.22, -1.18, 0.00, -0.94, -0.30);
+    back.bezierCurveTo(-0.64, -0.58, -0.36, -0.70, -0.18, -0.72);
     back.closePath();
-    const cavBackGeo = new THREE.ExtrudeGeometry(back, { depth: 0.08, bevelEnabled: false, curveSegments: 20 });
+    const cavBackGeo = new THREE.ExtrudeGeometry(back, { depth: 0.09, bevelEnabled: false, curveSegments: 22 });
     cavBackGeo.translate(0, 0, -0.36);
 
     return { wallGeo, cavBackGeo };
@@ -381,145 +414,129 @@
     if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1b2c);
+    scene.background = new THREE.Color(0x0f2133);
 
-    camera = new THREE.PerspectiveCamera(32, 16 / 10, 0.1, 30);
+    camera = new THREE.PerspectiveCamera(31, 16 / 10, 0.1, 30);
 
-    scene.add(new THREE.HemisphereLight(0xf2f7ff, 0x38506e, 1.24));
-    const key = new THREE.DirectionalLight(0xfff7f0, 1.15);
-    key.position.set(2.2, 3.8, 4.5);
+    // Soft warm anatomical studio lighting (eliminates harsh shadows, highlights cavity depth & smooth knuckles!)
+    scene.add(new THREE.HemisphereLight(0xf6f9ff, 0x465d78, 1.32));
+    const key = new THREE.DirectionalLight(0xfff6ed, 1.12);
+    key.position.set(2.0, 3.6, 4.6);
     key.castShadow = true;
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x88c8ff, 0.48);
-    rim.position.set(-3.0, 2.0, 1.5);
-    scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffdfd0, 0.38);
+    fill.position.set(-2.4, -1.2, 3.2);
+    scene.add(fill);
 
     const root = new THREE.Group();
-    root.position.set(0.12, 0.06, 0);
+    root.position.set(0.10, 0.04, 0);
     scene.add(root);
 
-    /* Materials matching clinical sagittal medical animation */
-    const skinOuterMat = new THREE.MeshStandardMaterial({ color: 0xc58367, roughness: 0.62 });
-    const skinCutMat   = new THREE.MeshStandardMaterial({ color: 0xd39478, roughness: 0.68 });
+    /* Warm Clinical Sagittal Palette (Matched to Reference Medical Animation!) */
+    const skinOuterMat = new THREE.MeshStandardMaterial({ color: 0xcf9174, roughness: 0.58 });
+    const skinCutMat   = new THREE.MeshStandardMaterial({ color: 0xdc9f82, roughness: 0.64 });
     const myoTex       = createMyometriumTex(THREE);
-    const myoMat       = new THREE.MeshStandardMaterial({ map: myoTex, color: 0xf4a892, roughness: 0.46 });
-    const mucosaMat    = new THREE.MeshStandardMaterial({ color: 0xf2a18c, roughness: 0.42 });
-    const lumenMat     = new THREE.MeshStandardMaterial({ color: 0x781d1b, roughness: 0.36 });
-    const introitusMat = new THREE.MeshStandardMaterial({ color: 0xa44238, roughness: 0.48 });
+    const myoMat       = new THREE.MeshStandardMaterial({ map: myoTex, color: 0xf5ad96, roughness: 0.44 });
+    const mucosaMat    = new THREE.MeshStandardMaterial({ color: 0xf7b9a4, roughness: 0.40 });
+    const lumenMat     = new THREE.MeshStandardMaterial({ color: 0x9c3223, roughness: 0.42 });
+    const cleftMat     = new THREE.MeshStandardMaterial({ color: 0x9e3829, roughness: 0.50 });
 
-    // 1. Far-side Elevated Right Lithotomy Thigh (matches reference GIF background leg!)
-    const thighMat = new THREE.MeshStandardMaterial({ color: 0xb6765a, roughness: 0.64 });
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.75, 14, 24), thighMat);
-    thigh.position.set(1.06, 0.28, -0.82);
-    thigh.rotation.set(0.16, 0.10, -0.80);
+    // 1. Far-side Elevated Right Lithotomy Thigh rising smoothly behind maternal abdomen
+    const thighMat = new THREE.MeshStandardMaterial({ color: 0xc48468, roughness: 0.60 });
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.85, 14, 24), thighMat);
+    thigh.position.set(1.02, 0.36, -0.80);
+    thigh.rotation.set(0.14, 0.08, -0.94);
     root.add(thigh);
 
-    // 2. Dynamic Maternal Cutaway Body (with carved-open vaginal canal!)
-    const bodyMesh = new THREE.Mesh(createMaternalBodyGeo(THREE, 0, 0), [skinCutMat, skinOuterMat]);
+    // 2. Dynamic Maternal Abdomen & Pelvis Cutaway (completely enclosing uterus + open vaginal canal!)
+    const bodyMesh = new THREE.Mesh(createMaternalBodyGeo(THREE, 0, 0, 0), [skinCutMat, skinOuterMat]);
     bodyMesh.receiveShadow = true;
     root.add(bodyMesh);
 
-    // 3. Dynamic Vaginal Walls (Anterior wall + Posterior wall + Deep 3D Concave Lumen + 3D Oval Introitus Ring!)
+    // Vertical dark-terracotta vulvar/perineal cleft shading recessed cleanly below posterior introitus (matches reference GIF!)
+    const vulvarCleft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 0.42), cleftMat);
+    vulvarCleft.position.set(0.54, -0.85, -0.36);
+    root.add(vulvarCleft);
+
+    // 3. Snug Salmon-Pink Vaginal Mucosal Walls + 3D Concave Lumen (clean sagittal cut — NO rubber O-ring collar!)
     const vg0 = createVaginaWallGeo(THREE, 0, 0);
     const vagAntMesh  = new THREE.Mesh(vg0.antGeo, mucosaMat);
     const vagPostMesh = new THREE.Mesh(vg0.postGeo, mucosaMat);
     const vagLumMesh  = new THREE.Mesh(vg0.lumGeo, lumenMat);
     root.add(vagLumMesh, vagAntMesh, vagPostMesh);
 
-    // 3D Oval Vulvar / Vaginal Introitus Rim at x = 0.63 (back-arc behind hand + subtle foreground lower/upper cuff so you SEE the hand enter INTO an anatomical opening!)
-    const introitusBack = new THREE.Mesh(
-      new THREE.TorusGeometry(0.25, 0.042, 12, 28, Math.PI * 1.15),
-      introitusMat
-    );
-    introitusBack.position.set(0.62, -0.51, -0.04);
-    introitusBack.rotation.set(0, Math.PI / 2, Math.PI * 0.42);
-    introitusBack.scale.set(0.68, 1.05, 1.0);
-    root.add(introitusBack);
-
-    // Foreground translucent mucosal rim arc at introitus (subtle half-ring framing the wrist entering the vagina!)
-    const introitusFrontMat = new THREE.MeshStandardMaterial({
-      color: 0xd97d6c, roughness: 0.44, transparent: true, opacity: 0.55
-    });
-    const introitusFront = new THREE.Mesh(
-      new THREE.TorusGeometry(0.25, 0.030, 10, 24, Math.PI * 0.92),
-      introitusFrontMat
-    );
-    introitusFront.position.set(0.63, -0.51, 0.02);
-    introitusFront.rotation.set(0, -Math.PI / 2, -Math.PI * 0.46);
-    introitusFront.scale.set(0.62, 1.05, 1.0);
-    root.add(introitusFront);
-
-    // 4. Dynamic Hollow Uterus + Endometrial Cavity + Retained Tissue
+    // 4. Dynamic Hollow Postpartum Uterus + Endometrial Cavity + Retained Tissue (Kasus 01)
     const ut0 = createDynamicUterusGeo(THREE, 0, 0.7);
     const utWallMesh = new THREE.Mesh(ut0.wallGeo, myoMat);
     utWallMesh.castShadow = true;
     const utCavMesh  = new THREE.Mesh(ut0.cavBackGeo, lumenMat);
     root.add(utCavMesh, utWallMesh);
 
-    // Retained Placental Cotyledon inside upper uterine cavity (Kasus 01)
     const tissue = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.12, 2),
-      new THREE.MeshStandardMaterial({ color: 0x590b12, roughness: 0.36 })
+      new THREE.IcosahedronGeometry(0.105, 2),
+      new THREE.MeshStandardMaterial({ color: 0x5c0d14, roughness: 0.36 })
     );
-    tissue.position.set(-0.82, 0.24, -0.14);
-    tissue.scale.set(1.25, 0.95, 0.65);
+    tissue.position.set(-0.88, 0.12, -0.14);
+    tissue.scale.set(1.22, 0.92, 0.62);
     root.add(tissue);
 
-    // 5. Translucent Urinary Bladder nestled anteriorly above anterior vaginal wall (recessed cleanly)
+    // 5. Subtle Translucent Retropubic Urinary Bladder (tucked neatly inside anterior pelvic tissue)
     const bladderMat = new THREE.MeshStandardMaterial({
-      color: 0xffbd4a, transparent: true, opacity: 0.40, roughness: 0.30
+      color: 0xffbd4a, transparent: true, opacity: 0.28, roughness: 0.32
     });
-    const bladder = new THREE.Mesh(new THREE.SphereGeometry(0.16, 22, 16), bladderMat);
-    bladder.position.set(0.28, 0.10, -0.24);
-    bladder.scale.set(1.18, 0.76, 0.65);
+    const bladder = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), bladderMat);
+    bladder.position.set(0.26, 0.02, -0.24);
+    bladder.scale.set(1.20, 0.72, 0.60);
     root.add(bladder);
 
-    // 6. Smooth Articulated Surgical-Gloved Hands (Positioned inside the z = 0.02 sagittal lumen plane!)
+    // 6. Full-Sized Organic Human 3D Surgical-Gloved Hands (External Fundal Hand + Internal Vaginal Hand)
     const extHand = buildAnatomicalHand(THREE, false);
-    extHand.grp.position.set(-0.42, 0.98, -0.02);
+    extHand.grp.scale.setScalar(1.18);
+    extHand.grp.position.set(-0.48, 1.08, -0.04);
     root.add(extHand.grp);
 
     const intHand = buildAnatomicalHand(THREE, true);
-    intHand.grp.position.set(1.12, -0.52, -0.02); // Starts outside/at vaginal introitus!
+    intHand.grp.scale.setScalar(1.22);
+    intHand.grp.position.set(1.14, -0.22, -0.04);
     root.add(intHand.grp);
 
-    // 7. Sleek Force Vector Arrows
-    const arrowMat = new THREE.MeshBasicMaterial({ color: 0x46dc8e });
+    // 7. Compact Force Vector Indicators (subtle & non-obstructive)
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0x46dc8e, transparent: true, opacity: 0.88 });
     const mkArrow = () => {
       const g = new THREE.Group();
-      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 12), arrowMat);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.11, 14), arrowMat);
-      c.position.y = 0.14;
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 12), arrowMat);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.040, 0.088, 14), arrowMat);
+      c.position.y = 0.11;
       g.add(s, c);
       return g;
     };
     const arrExt = mkArrow();
-    arrExt.position.set(-0.78, 0.76, 0.22);
-    arrExt.rotation.z = Math.PI - 0.28;
+    arrExt.position.set(-0.92, 1.14, 0.16);
+    arrExt.rotation.z = Math.PI - 0.34;
     root.add(arrExt);
 
     const arrInt = mkArrow();
-    arrInt.position.set(0.05, -0.22, 0.22);
-    arrInt.rotation.z = 0.62;
+    arrInt.position.set(-0.02, -0.24, 0.16);
+    arrInt.rotation.z = 0.56;
     root.add(arrInt);
 
-    // 8. Active Crimson Blood Trickle Flowing from Cervix -> Along Posterior Vaginal Floor -> Out of Introitus!
-    const bloodMat = new THREE.MeshStandardMaterial({ color: 0xb5131f, roughness: 0.18 });
-    const vagPool = new THREE.Mesh(new THREE.CapsuleGeometry(0.020, 0.62, 8, 12), bloodMat);
-    vagPool.position.set(0.24, -0.64, -0.10);
-    vagPool.rotation.z = 1.38;
+    // 8. Active Crimson Blood Trickle from External Os -> Posterior Vaginal Floor -> Perineum
+    const bloodMat = new THREE.MeshStandardMaterial({ color: 0xb01620, roughness: 0.20 });
+    const vagPool = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.58, 8, 12), bloodMat);
+    vagPool.position.set(0.19, -0.68, -0.10);
+    vagPool.rotation.z = -1.34;
     root.add(vagPool);
 
     const drops = [];
     for (let i = 0; i < 4; i++) {
-      const d = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), bloodMat);
-      d.position.set(0.63, -0.76 - i * 0.12, -0.04);
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), bloodMat);
+      d.position.set(0.57, -0.64 - i * 0.12, -0.04);
       root.add(d);
       drops.push(d);
     }
 
     return {
-      bodyMesh, vagAntMesh, vagPostMesh, vagLumMesh, introitusBack, introitusFront,
+      bodyMesh, vagAntMesh, vagPostMesh, vagLumMesh,
       utWallMesh, utCavMesh, myoMat, tissue,
       bladder, bladderMat,
       extHand, intHand,
@@ -541,7 +558,7 @@
     const THREE = global.THREE;
     const clamp = OBSIM.dom.clamp;
 
-    // Orbit camera
+    // Smooth orbit camera
     cam.theta  += (cam.goalTheta  - cam.theta)  * ease;
     cam.phi    += (cam.goalPhi    - cam.phi)    * ease;
     cam.radius += (cam.goalRadius - cam.radius) * ease;
@@ -550,79 +567,87 @@
       cam.radius * Math.cos(cam.phi),
       cam.radius * Math.sin(cam.phi) * Math.cos(cam.theta)
     );
-    camera.lookAt(-0.18, -0.04, -0.10);
+    camera.lookAt(-0.18, -0.06, -0.10);
 
-    /* Smooth 3-Stage Insertion & Fist-Curling Choreography!
-     * When S.kbiOn becomes true: insertProg advances smoothly 0 -> 1 over ~1.15 seconds:
-     *   0.00..0.52: tapered fingers ("tangan kuncup") enter THROUGH the vaginal introitus into the canal!
-     *   0.52..1.00: fingers curl into a tight fist inside the anterior fornix & squeeze uterus! */
+    /* 3-Stage Smooth Insertion & Anterior Fornix Fist Choreography */
     if (S.kbiOn) {
-      insertProg = Math.min(1, insertProg + dt * 0.88);
+      insertProg = Math.min(1, insertProg + dt * 0.85);
     } else {
-      insertProg = Math.max(0, insertProg - dt * 1.35);
+      insertProg = Math.max(0, insertProg - dt * 1.30);
     }
 
-    const slidePhase = clamp(insertProg / 0.55, 0, 1);              // 0->1: gliding through introitus into canal
-    const fistPhase  = clamp((insertProg - 0.42) / 0.58, 0, 1);     // 0->1: curling fist & pressing anterior fornix
+    const slidePhase  = clamp(insertProg / 0.54, 0, 1);
+    const fistPhase   = clamp((insertProg - 0.42) / 0.58, 0, 1);
     const smoothSlide = slidePhase * slidePhase * (3 - 2 * slidePhase);
     const smoothFist  = fistPhase * fistPhase * (3 - 2 * fistPhase);
 
-    const pFactor = clamp((kbiPressure - 40) / 110, 0.18, 1);
-    const comp = smoothFist * pFactor;
-    const sqPulse = (S.kbiOn && fistPhase > 0.8) ? Math.sin(clockT * 4.2) * 0.014 * comp : 0;
-    const breathe = Math.sin(clockT * 2.1) * 0.008;
+    const pFactor = clamp((kbiPressure - 40) / 110, 0.20, 1);
+    const comp    = smoothFist * pFactor;
+    const sqPulse = (S.kbiOn && fistPhase > 0.82) ? Math.sin(clockT * 4.0) * 0.012 * comp : 0;
+    const breathe = Math.sin(clockT * 2.0) * 0.006;
 
-    /* 1. Animate Internal Vaginal Hand:
-     *    - Starts at (1.06, -0.53) right at the open vaginal introitus with tapered cone fingers!
-     *    - Glides smoothly THROUGH the introitus (x = 0.63) along the open vaginal lumen!
-     *    - Curls fingers into a compact tight fist & presses SNUGLY UP-LEFT into the anterior fornix! */
-    const intX = 1.06 - smoothSlide * 0.58 - comp * 0.18;
-    const intY = -0.52 + smoothSlide * 0.14 + comp * 0.21 - sqPulse;
-    const intRot = 0.05 + smoothSlide * 0.14 + comp * 0.16;
+    /* 1. Internal Vaginal Hand Kinematics (Full-Sized 1.22x Hand Snug in Anterior Fornix!):
+     *    - Starts at wrist (1.16, -0.22) tilted +14° downward-left so tapered obstetric cone
+     *      points directly into the open vaginal introitus at (0.57, -0.40)!
+     *    - Glides smoothly down-left along the -14° vaginal axis into the canal!
+     *    - Curls into a rounded C-curve fist & presses snugly into the Anterior Fornix (0.21, -0.44),
+     *      hugging the anterior vaginal mucosa right against the lower anterior uterine wall! */
+    const intX   = 1.16 - smoothSlide * 0.77 - comp * 0.13;
+    const intY   = -0.22 - smoothSlide * 0.24 + comp * 0.04 + sqPulse * 0.8;
+    const intRot = 0.23 - smoothFist * 0.06 - comp * 0.02;
     refs.intHand.grp.position.set(intX, intY, -0.04);
     refs.intHand.grp.rotation.z = intRot;
 
-    // Finger kinematics: starts gently tapered together ("tangan kuncup"), then curls tightly into compact fist!
-    const curl = 0.14 + smoothFist * (0.82 + pFactor * 0.18);
+    // Natural C-curve fist flexion (proximal ~136°, middle +76°, distal +74° -> rounded knuckles, zero boxy block!)
+    const fCurl = smoothFist * (0.86 + pFactor * 0.14);
     refs.intHand.fingers.forEach((f, idx) => {
-      const coneSpread = (1 - smoothFist) * (1.5 - idx) * 0.06;
-      f.base.rotation.y = coneSpread;
-      f.base.rotation.z = Math.PI / 2 + curl * 1.18;
-      f.j2.rotation.z   = curl * 1.58;
-      f.j3.rotation.z   = curl * 1.42;
+      const coneConverge = (1 - smoothFist) * (1.5 - idx) * 0.055;
+      f.base.rotation.y = coneConverge;
+      f.base.rotation.z = Math.PI * 0.54 + fCurl * 0.72;
+      f.j2.rotation.z   = 0.16 + fCurl * 1.18;
+      f.j3.rotation.z   = 0.12 + fCurl * 1.14;
     });
-    refs.intHand.thumb.base.rotation.set(-0.12, 0.18, Math.PI * 0.92 + smoothFist * 0.38);
-    refs.intHand.thumb.j2.rotation.z   = 0.35 + curl * 0.95;
+    // Radial Thumb: tucks cleanly alongside index cone during entry, then rests snugly against curled index finger!
+    refs.intHand.thumb.base.rotation.set(
+      0.10 + smoothFist * 0.04,
+      -0.16 + smoothFist * 0.05,
+      Math.PI * 0.55 + smoothFist * 0.09
+    );
+    refs.intHand.thumb.j2.rotation.z = 0.18 + fCurl * 0.42;
+    refs.intHand.thumb.j3.rotation.z = 0.12 + fCurl * 0.38;
 
-    /* 2. Animate External Abdominal Hand:
-     *    - Rests FLUSH & tangibly right on the curved maternal abdominal skin!
-     *    - Presses downward-inward behind the uterine fundus in sync with internal fist! */
-    const extX = -0.38 - comp * 0.12;
-    const extY = 0.92 - comp * 0.20 + sqPulse + breathe * (1 - comp);
+    /* 2. External Abdominal Hand Kinematics (Draped Smoothly Over the Uterine Fundus Dome!):
+     *    - Rests flush ON TOP of the abdominal dome above the fundus (never clips into uterus!).
+     *    - Indents the abdominal wall & fundus smoothly downward during bimanual squeeze! */
+    const extX = -0.50 - comp * 0.06;
+    const extY = 1.04 - comp * 0.17 - sqPulse + breathe * (1 - comp);
     refs.extHand.grp.position.set(extX, extY, -0.04);
-    refs.extHand.grp.rotation.z = 0.23 + comp * 0.12;
+    refs.extHand.grp.rotation.z = 0.04 + comp * 0.05;
+    refs.extHand.wrist.rotation.z = 0.08 + comp * 0.06;
     refs.extHand.fingers.forEach(f => {
-      const ec = 0.24 + comp * 0.24;
-      f.base.rotation.z = Math.PI / 2 + ec * 0.48;
-      f.j2.rotation.z   = ec * 0.62;
-      f.j3.rotation.z   = ec * 0.50;
+      const ec = 0.08 + comp * 0.10;
+      f.base.rotation.z = Math.PI * 0.50 + ec * 0.32;
+      f.j2.rotation.z   = ec * 0.42;
+      f.j3.rotation.z   = ec * 0.34;
     });
+    refs.extHand.thumb.base.rotation.set(0.08, -0.14, Math.PI * 0.52);
+    refs.extHand.thumb.j2.rotation.z = 0.18;
+    refs.extHand.thumb.j3.rotation.z = 0.12;
 
-    /* 3. Dynamically Morph the Extruded Sagittal Anatomy Meshes (Vaginal Distension + Fornix Tenting + Uterine Squeeze!) */
+    /* 3. Coupled Sagittal Anatomy Morphing (Snug Vaginal Sleeve + Fornix Tenting + Uterine Cavity Coaptation) */
     const T = S.tone;
-    const boggy = 1 - T;
-    const canalOpen  = smoothSlide;                       // Vagina opens tangibly around entering wrist/hand!
-    const fornixTent = comp + sqPulse * 1.5;              // Anterior vaginal fornix tents upward over knuckles!
-    const abdIndent  = comp - sqPulse * 1.2;              // Top abdominal skin indents under external hand!
-    const utSqueeze  = comp + sqPulse * 1.5;              // Uterine walls flatten & cavity closes shut!
+    const boggy      = 1 - T;
+    const canalOpen  = smoothSlide;
+    const fornixTent = comp + sqPulse * 1.4;
+    const abdIndent  = comp + sqPulse * 1.2;
+    const utSqueeze  = comp + sqPulse * 1.4;
 
-    // Quantize slightly so we only regenerate geometry when visibly moving (~60 FPS smooth, zero GC stutter!)
     const mKey = `${Math.round(canalOpen * 40)}|${Math.round(fornixTent * 45)}|${Math.round(abdIndent * 45)}|${Math.round(boggy * 25)}`;
     if (mKey !== refs.lastMorphKey) {
       refs.lastMorphKey = mKey;
 
       refs.bodyMesh.geometry.dispose();
-      refs.bodyMesh.geometry = createMaternalBodyGeo(THREE, abdIndent, fornixTent);
+      refs.bodyMesh.geometry = createMaternalBodyGeo(THREE, canalOpen, fornixTent, abdIndent);
 
       const vg = createVaginaWallGeo(THREE, canalOpen, fornixTent);
       refs.vagAntMesh.geometry.dispose();  refs.vagAntMesh.geometry  = vg.antGeo;
@@ -634,43 +659,37 @@
       refs.utCavMesh.geometry.dispose();  refs.utCavMesh.geometry  = ug.cavBackGeo;
     }
 
-    // Introitus oval ring dilates subtly as wrist passes through it!
-    const dilate = 1 + canalOpen * 0.14;
-    refs.introitusBack.scale.set(0.68, 1.05 * dilate, 1.0);
-    refs.introitusFront.scale.set(0.62, 1.05 * dilate, 1.0);
-
-    // Uterus myometrium keeps crisp salmon-pink contrast against the deep dark-crimson hollow cavity (like reference GIF!)
-    const utTint = T >= 0.8 ? 0xffcfc0 : T >= 0.5 ? 0xfabaa6 : 0xf4a490;
+    const utTint = T >= 0.8 ? 0xffcfc0 : T >= 0.5 ? 0xf9baa6 : 0xf4a892;
     refs.myoMat.color.lerp(new THREE.Color(utTint), ease);
 
-    // 4. Retained Tissue (Kasus 01) & Urinary Bladder
+    // 4. Retained Tissue (Kasus 01) & Subtle Retropubic Bladder
     refs.tissue.visible = !!(S.c.dx.tissue && !S.evac);
     if (refs.tissue.visible) {
-      refs.tissue.position.set(-0.82 + utSqueeze * 0.08, 0.24 - utSqueeze * 0.08, -0.14);
-      refs.tissue.rotation.z = clockT * 0.5;
+      refs.tissue.position.set(-0.88 + utSqueeze * 0.08, 0.10 - utSqueeze * 0.06, -0.14);
+      refs.tissue.rotation.z = clockT * 0.45;
     }
 
     const fullBladder = S.did.foley === undefined;
-    const bt = fullBladder ? 1.0 : 0.34;
-    refs.bladder.scale.x += (bt * 1.22 - refs.bladder.scale.x) * ease;
-    refs.bladder.scale.y += (bt * 0.80 - refs.bladder.scale.y) * ease;
-    refs.bladder.scale.z += (bt * 0.72 - refs.bladder.scale.z) * ease;
-    refs.bladder.position.y = 0.08 + fornixTent * 0.08;
+    const bt = fullBladder ? 1.0 : 0.35;
+    refs.bladder.scale.x += (bt * 1.15 - refs.bladder.scale.x) * ease;
+    refs.bladder.scale.y += (bt * 0.70 - refs.bladder.scale.y) * ease;
+    refs.bladder.scale.z += (bt * 0.58 - refs.bladder.scale.z) * ease;
+    refs.bladder.position.y = 0.02 + fornixTent * 0.05;
     refs.bladderMat.color.lerp(new THREE.Color(fullBladder ? 0xffbd4a : 0x46dc8e), ease);
 
-    // 5. Force Arrows (appear once hand reaches anterior fornix)
-    const showArr = S.kbiOn && fistPhase > 0.5;
+    // 5. Force Vector Indicators
+    const showArr = S.kbiOn && fistPhase > 0.55;
     refs.arrExt.visible = showArr;
     refs.arrInt.visible = showArr;
     if (showArr) {
       const col = (kbiPressure >= 100 && kbiPressure <= 125) ? 0x46dc8e : kbiPressure > 135 ? 0xff646c : 0xffbd4a;
       refs.arrowMat.color.setHex(col);
-      const bob = Math.sin(clockT * 5) * 0.035;
-      refs.arrExt.position.y = 0.74 - comp * 0.14 - bob;
-      refs.arrInt.position.y = -0.20 + comp * 0.12 + bob;
+      const bob = Math.sin(clockT * 5) * 0.028;
+      refs.arrExt.position.y = 1.12 - comp * 0.14 - bob;
+      refs.arrInt.position.y = -0.24 + comp * 0.08 + bob;
     }
 
-    // 6. Active Blood Trickle Along Posterior Vaginal Floor & Out of Introitus
+    // 6. Active Blood Trickle Along Posterior Vagina & Perineum
     const bleeding = !OBSIM.api.controlled();
     refs.vagPool.visible = bleeding;
     const flowFactor = clamp(S.rate / Math.max(10, S.c.rate), 0.15, 1.15);
@@ -679,7 +698,7 @@
       d.visible = bleeding;
       if (bleeding) {
         const p = (clockT * (1.1 + flowFactor * 1.4) + i * 0.25) % 1;
-        d.position.y = -0.74 - p * 0.42;
+        d.position.y = -0.62 - p * 0.42;
       }
     });
 
@@ -720,8 +739,7 @@
       if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
       if (renderer) { renderer.dispose(); renderer = null; }
 
-      // Start at 0 if KBI off, or replay smooth entry from 0.15 if already on so player sees vaginal entry!
-      insertProg = OBSIM.S && OBSIM.S.kbiOn ? 0.20 : 0;
+      insertProg = OBSIM.S && OBSIM.S.kbiOn ? 0.18 : 0;
 
       el.innerHTML = `<div class="kbi-shell">
         <div class="kbi-stage" id="kbi3dStage">
@@ -813,7 +831,7 @@
         const S = OBSIM.S;
         S.kbiOn = !S.kbiOn;
         if (S.kbiOn) {
-          insertProg = 0; // Play full transvaginal entry -> anterior fornix fist animation!
+          insertProg = 0;
           api.mark('kbi');
           api.spendActionTime('kbi_start');
           api.log(`Tangan dalam masuk melalui introitus vagina ke forniks anterior & memulai KBI (${kbiPressure} mmHg).`, 'good');
