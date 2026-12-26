@@ -1,0 +1,585 @@
+/* ============================================================================
+ * OB-SIM PPH — Mobile Phone Optimized Layout (css/mobile.css)
+ * Layered cleanly over css/style.css for one-handed smartphone ergonomics,
+ * sticky telemetry, bottom tab navigation, and responsive landscape split.
+ * ============================================================================ */
+
+body.mobile-app {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body.mobile-app #app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ---------- 1. Compact Mobile Top Header ---------- */
+.m-topbar {
+  border-radius: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  padding: calc(5px + env(safe-area-inset-top, 0px)) 8px 5px !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0;
+}
+.m-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.m-icon-btn:active { background: var(--panel3); border-color: var(--gold); }
+.m-topbar .pt-meta { flex: 1 1 auto; min-width: 0; }
+.m-topbar .pt-meta b { font-size: 12.5px; line-height: 1.2; }
+.m-topbar .pt-meta span { font-size: 10.5px; line-height: 1.2; }
+.m-clock {
+  padding: 2px 7px !important;
+  gap: 4px !important;
+  flex-shrink: 0;
+}
+.m-clock small { font-size: 8.5px !important; }
+.m-clock .clock-val { font-size: 14.5px !important; }
+.m-clock .clock-delta {
+  position: fixed;
+  top: 50px;
+  right: 10px;
+  z-index: 35;
+  pointer-events: none;
+}
+.m-wait-btn {
+  padding: 6px 8px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  color: var(--gold) !important;
+  border-color: rgba(242, 192, 99, 0.5) !important;
+  flex-shrink: 0;
+}
+
+/* ---------- 2. Always-Visible Live Telemetry Strip ---------- */
+.m-vitals-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px 6px;
+  background: #0b1624;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.mv {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 2px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.mv small {
+  font-size: 8.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+.mv b {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.mv.g { border-color: rgba(70, 220, 142, 0.45); }
+.mv.g b { color: var(--green); }
+.mv.y { border-color: rgba(255, 189, 74, 0.65); background: rgba(255, 189, 74, 0.09); }
+.mv.y b { color: var(--amber); }
+.mv.r { border-color: rgba(255, 100, 108, 0.8); background: rgba(255, 100, 108, 0.14); }
+.mv.r b { color: var(--red); }
+.mv-btn { cursor: pointer; }
+.mv-btn:active { filter: brightness(1.18); }
+
+/* ---------- 3. Compact Mobile Learning Coach Bar ---------- */
+body.mobile-app .coach-bar.m-coach {
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  padding: 6px 8px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center;
+  flex-shrink: 0;
+}
+body.mobile-app .coach-bar.m-coach .coach-step { font-size: 9.5px; margin-bottom: 1px; }
+body.mobile-app .coach-bar.m-coach .coach-title { font-size: 12.2px; line-height: 1.28; }
+body.mobile-app .coach-bar.m-coach .coach-why {
+  font-size: 11px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+body.mobile-app .coach-bar.m-coach.expanded .coach-why {
+  -webkit-line-clamp: unset;
+  display: block;
+}
+body.mobile-app .coach-bar.m-coach .coach-go {
+  padding: 7px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* ---------- 4. Mobile Tabbed Main Workspace ---------- */
+.m-workspace {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: block !important;
+  overflow: hidden;
+  position: relative;
+}
+.m-panel {
+  display: none !important;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px;
+}
+
+/* Show only active panel in Portrait mode */
+body.mobile-app[data-mtab="stage"] .m-panel[data-mpanel="stage"] {
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px;
+}
+body.mobile-app[data-mtab="actions"] .m-panel[data-mpanel="actions"] {
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px;
+}
+body.mobile-app[data-mtab="status"] .m-panel[data-mpanel="status"] {
+  display: flex !important;
+  flex-direction: column;
+  gap: 7px;
+}
+body.mobile-app[data-mtab="dx"] .m-panel[data-mpanel="dx"] {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Stage Panel Ergonomics */
+body.mobile-app .stage-toprow { flex-shrink: 0; }
+body.mobile-app .views {
+  display: flex;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  gap: 5px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+body.mobile-app .views::-webkit-scrollbar { display: none; }
+body.mobile-app .views button {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  font-size: 12px;
+}
+body.mobile-app .stagewrap {
+  flex: 1 1 auto;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  container-type: normal;
+}
+body.mobile-app .stage {
+  width: 100%;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 220px;
+  aspect-ratio: auto;
+}
+/* Keep 2.5D Pixel-Art Bay locked to 3:2 on portrait phones so sprites NEVER stretch or clip! */
+@media (orientation: portrait) {
+  body.mobile-app .stagewrap:has(.bay-shell) {
+    flex: 0 0 auto;
+  }
+  body.mobile-app .stage:has(.bay-shell) {
+    flex: 0 0 auto;
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+}
+body.mobile-app .ticker {
+  padding: 7px 9px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.m-quick-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+}
+.m-qbtn {
+  padding: 10px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  font-weight: 750;
+  font-size: 12.2px;
+  color: var(--text);
+  text-align: center;
+}
+.m-qbtn.primary {
+  grid-column: 1 / -1;
+  background: linear-gradient(180deg, #1b4a5e, #123344);
+  border-color: var(--cyan);
+  color: #d6ffff;
+  font-size: 13px;
+}
+.m-qbtn:active { filter: brightness(1.15); }
+
+/* Actions Panel Ergonomics */
+body.mobile-app #dock {
+  background: transparent;
+  border: 0;
+}
+body.mobile-app .dtabs {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  flex-shrink: 0;
+}
+body.mobile-app .dtabs button {
+  padding: 9px 4px;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+body.mobile-app #actions {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 7px;
+  gap: 6px;
+}
+body.mobile-app .act {
+  min-height: 54px;
+  padding: 10px 11px;
+}
+body.mobile-app .act b { font-size: 14px; }
+body.mobile-app .act small { font-size: 12px; }
+
+/* Status / E-MOTIVE Panel Ergonomics */
+body.mobile-app #telemetry {
+  background: transparent;
+  border: 0;
+}
+body.mobile-app #emotive { flex-shrink: 0; }
+body.mobile-app .emchips {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px;
+}
+body.mobile-app .em {
+  min-height: 48px;
+  padding: 7px 8px;
+}
+body.mobile-app #vitals {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px;
+}
+body.mobile-app .rail-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+/* 4T Diagnosis & OSCE Panel Ergonomics */
+.m-dx-card {
+  padding: 12px !important;
+  gap: 12px !important;
+}
+body.mobile-app .m-dx-card .lbl { font-size: 13px; color: var(--gold); }
+body.mobile-app .m-dx-card .tees {
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 8px;
+}
+body.mobile-app .m-dx-card .tees button {
+  padding: 14px 8px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+body.mobile-app .m-dx-card .tees button span {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.m-4t-cheat {
+  background: #0c1726;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 11px;
+  font-size: 12px;
+  color: var(--muted);
+  display: grid;
+  gap: 5px;
+  line-height: 1.4;
+}
+.m-4t-cheat b { color: var(--text); }
+body.mobile-app .m-dx-card .end {
+  padding: 13px;
+  font-size: 14.5px;
+}
+.m-disclaimer {
+  white-space: normal !important;
+  padding: 8px 6px !important;
+  font-size: 11px !important;
+  line-height: 1.45;
+}
+
+/* ---------- 5. Thumb-Friendly Bottom Navigation Bar ---------- */
+.m-bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: linear-gradient(180deg, #13253a 0%, #0b1624 100%);
+  border-top: 1px solid var(--line-hi);
+  padding: 4px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+  z-index: 20;
+}
+.m-nav-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 2px;
+  border-radius: 9px;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+.m-nav-btn.active {
+  background: rgba(88, 190, 245, 0.14);
+  color: var(--gold);
+}
+.m-nav-ico { font-size: 17px; line-height: 1.1; }
+.m-nav-lbl { font-size: 10.5px; font-weight: 750; letter-spacing: 0.01em; }
+.m-nav-badge {
+  position: absolute;
+  top: 2px;
+  right: 10%;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #1b3654;
+  border: 1px solid var(--line-hi);
+  color: var(--text);
+}
+.m-nav-badge.alert {
+  background: #7c1f29;
+  border-color: var(--red);
+  color: #fff;
+  animation: coachGlow 1.1s ease-in-out infinite;
+}
+.m-nav-badge.ok {
+  background: #164432;
+  border-color: var(--green);
+  color: var(--green);
+}
+.m-nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 22%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  animation: coachGlow 1s ease-in-out infinite;
+}
+
+/* ---------- 6. Mobile Settings Sheet ---------- */
+.m-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 8, 15, 0.72);
+  backdrop-filter: blur(3px);
+  z-index: 45;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.m-sheet {
+  width: min(520px, 100%);
+  background: var(--panel);
+  border-top: 1.5px solid var(--line-hi);
+  border-radius: 16px 16px 0 0;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.m-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  color: var(--gold);
+}
+.m-sheet-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.m-sheet-grid .hbtn {
+  padding: 11px 10px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+/* ---------- 7. Mobile Touch Polish for Bay, Speculum, KBI, USG, Scale ---------- */
+body.mobile-app .bay-state-pill {
+  top: 6px; left: 6px;
+  padding: 4px 8px;
+  max-width: 62%;
+}
+body.mobile-app .bay-state-pill b { font-size: 11px; }
+body.mobile-app .bay-state-pill span { font-size: 10px; display: none; }
+body.mobile-app .hot-toggle { top: 6px; right: 6px; padding: 4px 7px; font-size: 10px; }
+body.mobile-app .bay-team-bar {
+  bottom: 6px; left: 6px;
+  padding: 4px 7px;
+  font-size: 10px;
+  max-width: 58%;
+}
+body.mobile-app .bay-drape-btn {
+  bottom: 6px; right: 6px;
+  padding: 4px 7px;
+  gap: 5px;
+}
+body.mobile-app .bay-drape-btn svg { width: 24px; height: 30px; }
+body.mobile-app .bay-drape-btn b { font-size: 12px; }
+body.mobile-app .bay-drape-btn small { font-size: 9px; }
+body.mobile-app .hot i { width: 22px; height: 22px; }
+
+/* Speculum HUD & Controls on Small Screens */
+body.mobile-app .spec-hud-left {
+  top: 6px; left: 6px;
+  padding: 5px 7px;
+  max-width: 46%;
+  font-size: 10.5px;
+}
+body.mobile-app .spec-hud-right {
+  top: 6px; right: 6px;
+  padding: 5px 7px;
+  max-width: 48%;
+  font-size: 10.5px;
+}
+body.mobile-app .spec-toolbar {
+  padding: 6px;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+body.mobile-app .spec-toolbar button {
+  padding: 8px 9px;
+  font-size: 11.5px;
+}
+body.mobile-app .spec-orient { display: none; }
+
+/* KBI HUD & Slider on Small Screens */
+body.mobile-app .kbi-hud-left,
+body.mobile-app .kbi-hud-right {
+  top: 6px;
+  padding: 5px 7px;
+  width: 46%;
+  font-size: 10.5px;
+}
+body.mobile-app .kbi-hud-left { left: 6px; }
+body.mobile-app .kbi-hud-right { right: 6px; }
+body.mobile-app .kbi-hud-left p,
+body.mobile-app .kbi-hud-right p { display: none; }
+body.mobile-app .kbi-controls {
+  padding: 6px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+body.mobile-app .kbi-controls input[type="range"] {
+  height: 28px;
+}
+body.mobile-app .kbi-controls button {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+/* Scale & USG on Small Screens */
+body.mobile-app .scale-grid,
+body.mobile-app .usg-grid {
+  grid-template-columns: 1fr !important;
+}
+
+/* Non-blocking Finding & Toast positioning above bottom nav */
+body.mobile-app .finding {
+  max-height: 62%;
+  font-size: 12.5px;
+  padding: 10px 12px;
+}
+body.mobile-app #toast {
+  left: 8px;
+  right: 8px;
+  bottom: 68px;
+  max-width: none;
+  font-size: 12.5px;
+}
+
+/* ---------- 8. Phone Landscape Handheld Split Mode ---------- */
+@media (orientation: landscape) and (max-height: 540px) {
+  .m-vitals-strip { padding: 2px 6px; }
+  .mv { flex-direction: row; gap: 4px; padding: 2px 4px; }
+  .m-quick-bar { display: none; }
+  body.mobile-app .coach-bar.m-coach .coach-why { display: none; }
+
+  .m-workspace {
+    display: grid !important;
+    grid-template-columns: 56% 44%;
+    gap: 4px;
+  }
+  body.mobile-app .m-panel[data-mpanel="stage"] {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px;
+    grid-column: 1;
+  }
+  body.mobile-app[data-mtab="stage"] .m-panel[data-mpanel="actions"],
+  body.mobile-app[data-mtab="actions"] .m-panel[data-mpanel="actions"],
+  body.mobile-app[data-mtab="status"] .m-panel[data-mpanel="status"],
+  body.mobile-app[data-mtab="dx"] .m-panel[data-mpanel="dx"] {
+    display: flex !important;
+    flex-direction: column;
+    grid-column: 2;
+  }
+  .m-bottom-nav { padding: 2px 4px; }
+  .m-nav-btn { flex-direction: row; gap: 5px; padding: 4px; }
+  .m-nav-badge { position: static; }
+}

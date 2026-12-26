@@ -397,15 +397,39 @@
     });
     $('#veil [data-cancel]').onclick = closeModal;
   }
+  /* ---------- Mobile App Shell Helpers (Active only on mobile.html) ---------- */
+  const isMobileApp = () => document.body && document.body.classList.contains('mobile-app');
+
+  function setMobileTab(tab) {
+    if (!isMobileApp()) return;
+    document.body.dataset.mtab = tab;
+    $$('.m-nav-btn').forEach(b => {
+      const on = b.dataset.mtab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const sheet = $('#mSheetBackdrop');
+    if (sheet) sheet.classList.add('hidden');
+    if (tab === 'stage') {
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event('resize'));
+        if (OBSIM.S) updateView();
+      });
+    }
+  }
+
   function fx(type, label, color) {
     // Automatically jump to Ruang Resusitasi so bedside visual animations are immediately seen — EXCEPT when inside Inspekulo!
     if (OBSIM.S && OBSIM.S.view !== 'bay' && OBSIM.S.view !== 'spec') {
       setView('bay');
+    } else if (isMobileApp() && OBSIM.S && OBSIM.S.view !== 'spec') {
+      setMobileTab('stage');
     }
     if (OBSIM.triggerBayFx) OBSIM.triggerBayFx(type, label, color);
   }
 
   function finding(title, html) {
+    if (isMobileApp()) setMobileTab('stage');
     const f = $('#finding');
     f.innerHTML = `<button class="x" aria-label="Tutup temuan">×</button><h4>${title}</h4>${html}`;
     f.classList.remove('hidden');
@@ -918,9 +942,10 @@
   function setView(v) {
     OBSIM.S.view = v;
     $('#finding').classList.add('hidden');
+    if (isMobileApp()) setMobileTab('stage');
     renderView();
     renderCoach();
-    if (window.matchMedia('(max-width:1080px)').matches) {
+    if (!isMobileApp() && window.matchMedia('(max-width:1080px)').matches) {
       $('#left').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
@@ -1042,6 +1067,37 @@
     set('qbl', `${q}<i>mL${open ? ` · ${open} blm timbang` : ''}</i>`, triggerBasis() ? 'r' : q >= 300 ? 'y' : '');
     $('#clock').textContent = mmss(S.t);
     renderEmotive();
+
+    /* Sync always-visible mobile sticky telemetry strip & bottom nav badges */
+    if (isMobileApp()) {
+      const mSet = (id, val, cls) => {
+        const el = $('#m-' + id);
+        if (!el) return;
+        const b = el.querySelector('b');
+        if (b) b.textContent = val;
+        el.className = (el.tagName === 'BUTTON' ? 'mv mv-btn ' : 'mv ') + (cls || '');
+      };
+      mSet('hr', Math.round(S.hr), S.hr > 120 ? 'r' : S.hr >= 100 ? 'y' : 'g');
+      mSet('bp', Math.round(S.sbp) + '/' + Math.round(S.dbp), (S.sbp < 90 || S.sbp > 160 || S.dbp > 100) ? 'r' : (S.sbp <= 100 || S.sbp >= 150 || S.dbp >= 90) ? 'y' : 'g');
+      mSet('spo2', Math.round(S.spo2) + '%', S.spo2 < 95 ? 'r' : 'g');
+      mSet('si', si.toFixed(2), si >= 1.2 ? 'r' : si >= 0.9 ? 'y' : 'g');
+      mSet('qbl', q + 'mL', triggerBasis() ? 'r' : q >= 300 ? 'y' : '');
+      mSet('meows', m.r ? `${m.r}M ${m.y}K` : `${m.y}K`, m.cls);
+
+      const allB = bundleItems();
+      const okB = allB.filter(x => x.ok).length;
+      const eb = $('#m-em-badge');
+      if (eb) {
+        eb.textContent = `${okB}/6`;
+        eb.className = 'm-nav-badge' + (okB === 6 ? ' ok' : (S.did.pph === undefined && triggerBasis()) ? ' alert' : '');
+      }
+      const marked4T = Object.values(S.dxPick).filter(v => v !== 0).length;
+      const db = $('#m-dx-badge');
+      if (db) {
+        db.textContent = `${marked4T}/4`;
+        db.className = 'm-nav-badge' + (marked4T === 4 ? ' ok' : '');
+      }
+    }
   }
 
   /* ---------- Step-by-Step Clinical Learning Mode Coach ---------- */
@@ -1350,13 +1406,26 @@
     if (g.highlight4T) { const dx = $('.dx'); if (dx) dx.classList.add('coach-next'); }
     if (g.doFinish) { const eb = $('#endBtn'); if (eb) eb.classList.add('coach-next'); }
 
+    /* Sync mobile bottom-nav coach guide dots & tap-to-expand */
+    if (isMobileApp()) {
+      const ds = $('#m-dot-stage'), da = $('#m-dot-actions');
+      if (ds) ds.classList.toggle('hidden', !g.view);
+      if (da) da.classList.toggle('hidden', !(g.tab && !g.view && g.emId !== 'em0'));
+      bar.onclick = e => {
+        if (e.target.closest('#coachGoBtn')) return;
+        bar.classList.toggle('expanded');
+      };
+    }
+
     $('#coachGoBtn').onclick = () => {
       if (g.doFinish) return finish('end');
       if (g.doWait) { advanceTime(60); log('Observasi & evaluasi ulang (+1 menit).'); renderAll(); return; }
       if (g.emId === 'em0') { declarePPH(); return; }
       if (g.view) { setView(g.view); renderCoach(); return; }
+      if (g.highlight4T && isMobileApp()) { setMobileTab('dx'); return; }
       if (g.tab) {
         S.tab = g.tab;
+        if (isMobileApp()) setMobileTab('actions');
         renderDock();
         renderCoach();
         if (g.actionKey) {
@@ -1575,6 +1644,30 @@
     $('#v-qbl').onclick = () => setView('scale');
     $('#disclaimerBar').textContent = CFG.DISCLAIMER;
 
+    /* Mobile navigation & settings drawer bindings */
+    if (isMobileApp()) {
+      $$('.m-nav-btn').forEach(b => { b.onclick = () => setMobileTab(b.dataset.mtab); });
+      $$('[data-jump-tab]').forEach(b => { b.onclick = () => setMobileTab(b.dataset.jumpTab); });
+      const mq = $('#m-qbl'); if (mq) mq.onclick = () => setView('scale');
+      const mm = $('#m-meows'); if (mm) mm.onclick = showMeows;
+      const sheet = $('#mSheetBackdrop');
+      const openSheet = () => sheet && sheet.classList.remove('hidden');
+      const closeSheet = () => sheet && sheet.classList.add('hidden');
+      const db = $('#mDrawerBtn'); if (db) db.onclick = openSheet;
+      const sc = $('#mSheetClose'); if (sc) sc.onclick = closeSheet;
+      if (sheet) {
+        sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
+        $$('.hbtn', sheet).forEach(btn => {
+          btn.addEventListener('click', () => { if (btn.id === 'refBtn' || btn.id === 'menu') closeSheet(); });
+        });
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const caseParam = params.get('case');
+    const learnParam = params.get('learn');
+    const initLearn = learnParam === '0' ? false : true;
+
     OBSIM.S = newState(0);
     $('#ptName').textContent = OBSIM.S.c.pt;
     $('#ptSub').textContent = `${OBSIM.S.c.code} · ${OBSIM.S.c.head}`;
@@ -1582,7 +1675,12 @@
     renderView();
     renderDx();
     renderAll();
-    caseMenu();
+
+    if (caseParam !== null && !Number.isNaN(Number(caseParam)) && CASES[Number(caseParam)]) {
+      start(Number(caseParam), initLearn);
+    } else {
+      caseMenu();
+    }
 
     let n = 0;
     setInterval(() => {

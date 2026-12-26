@@ -1,103 +1,666 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OB-SIM · Simulasi Perdarahan Pascasalin (PPH)</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OB-SIM PPH | Postpartum Hemorrhage Resuscitation Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* ========================================================================
+     * OB-SIM PPH Homepage — Matching TOX-SIM (ALR-ClinicalTools // EM EduGames)
+     * Self-contained CSS so it looks identical both online & 100% offline!
+     * ======================================================================== */
+    :root {
+      --slate-950: #020617;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --emerald-500: #10b981;
+      --emerald-400: #34d399;
+      --emerald-300: #6ee7b7;
+      --amber-500: #f59e0b;
+      --amber-400: #fbbf24;
+      --amber-300: #fcd34d;
+      --amber-200: #fde68a;
+      --rose-400: #fb7185;
+      --sky-500: #0ea5e9;
+      --sky-400: #38bdf8;
+      --sky-300: #7dd3fc;
+      --violet-400: #a78bfa;
+      --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+      --font-pixel: 'Press Start 2P', 'JetBrains Mono', monospace;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--slate-950);
+      color: var(--slate-200);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection { background: var(--emerald-500); color: var(--slate-950); }
+    a { color: inherit; text-decoration: none; }
+
+    main {
+      width: 100%;
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem;
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .layout-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      align-items: stretch;
+    }
+
+    /* ---------- Left Column: Hero Simulator Card ---------- */
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .brand-pill {
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--emerald-400);
+      border: 1px solid rgba(16, 185, 129, 0.30);
+      border-radius: 9999px;
+    }
+    .ver-txt {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      color: var(--slate-500);
+    }
+
+    /* Title + Official Logos (Exact TOX-SIM Lockup) */
+    .title-lockup {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+    }
+    .pixel-title {
+      font-family: var(--font-pixel);
+      font-size: 1.55rem;
+      line-height: 1.5;
+      color: var(--emerald-400);
+      letter-spacing: 0.02em;
+    }
+    .logo-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-shrink: 0;
+    }
+    .logo-irem-wrap {
+      width: 2.85rem;
+      height: 2.85rem;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 2px solid rgba(51, 65, 85, 0.85);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-irem-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.32);
+    }
+    .logo-prodi-wrap {
+      background: rgba(255, 255, 255, 0.96);
+      padding: 0.35rem 0.6rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+    }
+    .logo-prodi-wrap img {
+      height: 2.1rem;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .hero-sub {
+      font-size: 1.15rem;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Intro & 3-Step Clinical Pillars */
+    .intro-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--slate-800);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .intro-box p {
+      font-size: 0.92rem;
+      color: var(--slate-300);
+      line-height: 1.65;
+    }
+    .pillars {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(30, 41, 59, 0.85);
+    }
+    .pillar-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.82rem;
+      display: block;
+      margin-bottom: 0.28rem;
+    }
+    .pillar-title.c1 { color: var(--emerald-400); }
+    .pillar-title.c2 { color: var(--amber-400); }
+    .pillar-title.c3 { color: var(--rose-400); }
+    .pillar-desc {
+      color: var(--slate-400);
+      font-size: 0.78rem;
+      line-height: 1.55;
+      display: block;
+    }
+
+    /* Device Recommendation Callout */
+    .device-callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.30);
+      border-radius: 0.75rem;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.82rem;
+      color: rgba(253, 230, 138, 0.92);
+      line-height: 1.58;
+    }
+    .device-callout svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      color: var(--amber-400);
+      flex-shrink: 0;
+      margin-top: 0.12rem;
+    }
+    .device-callout strong.hl { color: var(--amber-300); font-weight: 600; }
+    .device-callout strong.w { color: #ffffff; }
+
+    /* CTA Buttons */
+    .cta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .btn-primary {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.95rem 1.65rem;
+      background: var(--emerald-500);
+      color: var(--slate-950);
+      font-weight: 800;
+      font-size: 0.95rem;
+      border-radius: 0.75rem;
+      box-shadow: 0 10px 22px -6px rgba(16, 185, 129, 0.30);
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+    .btn-primary:hover { background: var(--emerald-400); transform: translateY(-1px); }
+    .btn-mobile {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.95rem 1.4rem;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      color: var(--sky-300);
+      font-weight: 700;
+      font-size: 0.92rem;
+      border-radius: 0.75rem;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+    .btn-mobile:hover {
+      background: rgba(14, 165, 233, 0.24);
+      border-color: var(--sky-400);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .btn-ico { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+
+    /* ---------- Right Column: Device Editions & Direct 4T Cases ---------- */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+    .sec-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .sec-title {
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slate-300);
+    }
+    .sec-pill {
+      padding: 0.18rem 0.6rem;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 9999px;
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--amber-400);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .sec-sub {
+      font-size: 0.78rem;
+      color: var(--slate-400);
+      line-height: 1.5;
+      margin-bottom: 0.85rem;
+    }
+
+    .card-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .sim-card {
+      display: block;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--slate-800);
+      border-radius: 0.85rem;
+      padding: 1rem 1.05rem;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+    .sim-card:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-1px);
+    }
+    .sim-card.featured-mobile {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(14, 34, 52, 0.75));
+      border: 1px solid rgba(245, 158, 11, 0.52);
+      border-radius: 1rem;
+      padding: 1.15rem 1.2rem;
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.5);
+    }
+    .sim-card.featured-mobile:hover {
+      border-color: var(--amber-400);
+      box-shadow: 0 12px 26px -8px rgba(245, 158, 11, 0.18);
+    }
+    .sim-card.case-card:hover {
+      border-color: rgba(245, 158, 11, 0.50);
+    }
+
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      margin-bottom: 0.5rem;
+    }
+    .tag-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .tag {
+      padding: 0.16rem 0.55rem;
+      font-size: 0.69rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+    }
+    .tag-sky { background: rgba(14, 165, 233, 0.12); color: var(--sky-400); border-color: rgba(14, 165, 233, 0.32); }
+    .tag-slate { background: var(--slate-800); color: var(--slate-300); border-color: var(--slate-700); font-weight: 500; }
+    .tag-amber { background: rgba(245, 158, 11, 0.18); color: var(--amber-300); border-color: rgba(245, 158, 11, 0.42); }
+    .tag-emerald { background: rgba(16, 185, 129, 0.15); color: var(--emerald-300); border-color: rgba(16, 185, 129, 0.35); text-transform: uppercase; }
+    .tag-rose { background: rgba(244, 63, 94, 0.14); color: var(--rose-400); border-color: rgba(244, 63, 94, 0.35); }
+    .tag-violet { background: rgba(139, 92, 246, 0.14); color: var(--violet-400); border-color: rgba(139, 92, 246, 0.35); }
+
+    .card-go {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--slate-400);
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+    .sim-card:hover .card-go { color: var(--sky-300); transform: translateX(3px); }
+    .sim-card.featured-mobile .card-go { color: var(--amber-400); }
+    .sim-card.case-card:hover .card-go { color: var(--amber-300); }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.3rem;
+      transition: color 0.15s ease;
+    }
+    .sim-card.featured-mobile .card-title { font-size: 1.05rem; }
+    .sim-card:hover .card-title { color: var(--sky-300); }
+    .sim-card.featured-mobile:hover .card-title,
+    .sim-card.case-card:hover .card-title { color: var(--amber-300); }
+
+    .card-desc {
+      font-size: 0.78rem;
+      color: var(--slate-400);
+      line-height: 1.55;
+    }
+    .card-desc strong { color: var(--slate-300); font-weight: 600; }
+
+    /* ---------- Footer ---------- */
+    footer {
+      border-top: 1px solid var(--slate-900);
+      padding: 1.1rem 1.5rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--slate-500);
+      line-height: 1.55;
+    }
+    footer p { max-width: 58rem; margin: 0 auto; }
+    footer strong { color: var(--slate-400); }
+
+    /* ---------- Responsive Breakpoints ---------- */
+    @media (min-width: 640px) {
+      main { padding: 2.25rem 2rem; }
+      .hero-card { padding: 2rem; }
+      .pixel-title { font-size: 1.95rem; }
+      .logo-irem-wrap { width: 3.1rem; height: 3.1rem; }
+      .logo-prodi-wrap img { height: 2.3rem; }
+      .hero-sub { font-size: 1.3rem; }
+      .pillars { grid-template-columns: repeat(3, 1fr); }
+      .cta-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    }
+    @media (min-width: 1024px) {
+      main { padding: 2.75rem 2.5rem; }
+      .layout-grid { grid-template-columns: 7fr 5fr; gap: 2.5rem; }
+      .pixel-title { font-size: 2.2rem; }
+      .hero-sub { font-size: 1.45rem; }
+    }
+  </style>
 </head>
 <body>
-  <div id="app">
-    <header class="topbar">
-      <div class="brand-plaque">OB-SIM · PPH <small>RESUSITASI</small></div>
-      <div class="pt-meta">
-        <b id="ptName"></b>
-        <span id="ptSub"></span>
-      </div>
-      <div class="clock-box">
+
+  <main>
+    <div class="layout-grid">
+
+      <!-- KOLOM KIRI (7/12 di Laptop): Simulator Utama OB-SIM PPH -->
+      <section class="hero-card">
         <div>
-          <small id="clockModeLbl">Mode Aksi</small>
-          <div class="clock-val num" id="clock" aria-label="Jam simulasi">00:00</div>
-        </div>
-        <span class="clock-delta" id="clockDelta">+00:00</span>
-      </div>
-      <div class="hdr-btns">
-        <button class="hbtn learn-btn" id="learnBtn" title="Aktifkan/matikan panduan klinis langkah demi langkah">🎓 Belajar: ON</button>
-        <button class="hbtn active" id="timeModeBtn" title="Ganti antara Mode Aksi (waktu maju per tindakan) dan Mode Real-time">Mode: Aksi</button>
-        <button class="hbtn" id="waitBtn" title="Observasi / lanjutkan waktu simulasi +1 menit">+1 mnt</button>
-        <button class="hbtn hidden" id="speed" aria-label="Kecepatan simulasi">1×</button>
-        <button class="hbtn hidden" id="pause">Jeda</button>
-        <button class="hbtn" id="refBtn" title="Panduan klinis & kamus istilah obstetri (QBL, MEOWS, E-MOTIVE, KBI, UBT)">📖 Kamus &amp; Pedoman</button>
-        <button class="hbtn" id="menu">Kasus</button>
-      </div>
-    </header>
+          <!-- Badge / Header -->
+          <div class="badge-row">
+            <span class="brand-pill">ALR-ClinicalTools // EM EduGames</span>
+            <span class="ver-txt">v1.0</span>
+          </div>
 
-    <main class="workspace">
-      <!-- LEFT RAIL: Compact Vitals Telemetry + MEOWS + QBL + E-MOTIVE -->
-      <aside id="telemetry" aria-label="Tanda vital, MEOWS, dan E-MOTIVE">
-        <div class="rail-head">TANDA VITAL &amp; PERFUSI</div>
-        <section id="vitals">
-          <div class="vt" id="v-hr"><small>Nadi</small><strong class="num"></strong></div>
-          <div class="vt" id="v-bp"><small>TD</small><strong class="num"></strong></div>
-          <div class="vt" id="v-rr"><small>Napas</small><strong class="num"></strong></div>
-          <div class="vt" id="v-spo2"><small>SpO₂</small><strong class="num"></strong></div>
-          <div class="vt" id="v-temp"><small>Suhu</small><strong class="num"></strong></div>
-          <div class="vt" id="v-si"><small>Shock Idx</small><strong class="num"></strong></div>
-        </section>
+          <!-- Title + Logo IREM (Bulat Crop) & Prodi EM UI Merapat di Samping -->
+          <div class="title-lockup">
+            <h1 class="pixel-title">OB-SIM PPH</h1>
 
-        <div class="rail-scores">
-          <button class="vt" id="v-meows" title="Modified Early Obstetric Warning System — 1 merah atau 2 kuning wajib evaluasi segera"><small>MEOWS (Skor Peringatan)</small><strong class="num"></strong></button>
-          <button class="vt" id="v-qbl" title="QBL = Quantitative Blood Loss (Jumlah Darah Terukur objektif dari drape + timbang kasa/underpad)"><small>Jumlah Darah (QBL)</small><strong class="num"></strong></button>
-        </div>
+            <div class="logo-group">
+              <!-- Logo IREM: Crop Bulat Presisi -->
+              <div class="logo-irem-wrap">
+                <img src="./assets/brand/logoIREM.jpg" alt="Logo IREM FKUI-RSCM" />
+              </div>
 
-        <div class="rail-head">BUNDEL E-MOTIVE</div>
-        <section id="emotive" aria-label="Pelacak bundel E-MOTIVE"></section>
-      </aside>
+              <!-- Logo Prodi EM UI -->
+              <div class="logo-prodi-wrap">
+                <img src="./assets/brand/logoPRODI.png" alt="Logo Emergency Medicine Universitas Indonesia" />
+              </div>
+            </div>
+          </div>
 
-      <!-- CENTER COLUMN: Tall Main Animation / Procedure Stage -->
-      <section id="left">
-        <div class="stage-toprow">
-          <div class="views" id="views" role="tablist" aria-label="Tampilan klinis"></div>
-        </div>
-        <div id="coachBar" class="coach-bar hidden" aria-live="polite"></div>
-        <div class="stagewrap">
-          <div class="stage" id="stage">
-            <div class="view" id="view"></div>
-            <div class="finding hidden" id="finding" aria-live="polite"></div>
+          <h2 class="hero-sub">
+            Postpartum Hemorrhage Triage &amp; Resuscitation Simulator
+          </h2>
+
+          <!-- Intro & 3 Clinical Pillars -->
+          <div class="intro-box">
+            <p>
+              Simulasi klinis interaktif berbasis skenario kegawatdaruratan obstetri (<em>Postpartum Hemorrhage / PPH</em>). Dirancang sebagai media pembelajaran pengambilan keputusan cepat dan resusitasi awal di Instalasi Gawat Darurat (IGD) sesuai bundel <strong>E-MOTIVE</strong>, <strong>MEOWS</strong>, dan pendekatan etiologi <strong>4T</strong>.
+            </p>
+
+            <div class="pillars">
+              <div>
+                <span class="pillar-title c1">01. Deteksi Dini &amp; QBL</span>
+                <span class="pillar-desc">Pengukuran darah objektif (timbangan kasa/underpad &amp; drape terkalibrasi) serta skor peringatan dini MEOWS.</span>
+              </div>
+              <div>
+                <span class="pillar-title c2">02. Bundel E-MOTIVE</span>
+                <span class="pillar-desc">Masase fundus, uterotonik, asam traneksamat, cairan/darah, dan pencarian etiologi 4T dalam jendela 15 menit.</span>
+              </div>
+              <div>
+                <span class="pillar-title c3">03. Prosedur &amp; Eskalasi</span>
+                <span class="pillar-desc">Inspekulo 360°, Kompresi Bimanual Interna (KBI), POCUS bedside, MTP, hingga eskalasi ke kamar operasi.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rekomendasi Perangkat -->
+          <div class="device-callout">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            <p>
+              <strong class="hl">Rekomendasi Perangkat:</strong> Simulasi utama memiliki <em>user interface</em> kokpit 3 kolom yang optimal di <strong class="w">Laptop / Desktop / Tablet</strong>. Jika mengakses dari <strong class="w">HP / Smartphone</strong>, pilih <strong class="w">Versi Mobile Optimized</strong> agar navigasi sentuh lebih lega dan nyaman.
+            </p>
           </div>
         </div>
-        <button class="ticker" id="ticker">
-          <span class="msg" id="tickerMsg"></span>
-          <span class="more">Log ▸</span>
-        </button>
+
+        <!-- Primary Action Buttons -->
+        <div class="cta-row">
+          <a href="./sim.html" class="btn-primary">
+            <span>Mulai Simulasi Utama</span>
+            <svg class="btn-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </a>
+          <a href="./mobile.html" class="btn-mobile">
+            <svg class="btn-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M7 2a2 2 0 00-2 2v12a2 2 0 002 2h6a2 2 0 002-2V4a2 2 0 00-2-2H7zm3 14a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+            </svg>
+            <span>Versi Mobile (HP)</span>
+          </a>
+        </div>
       </section>
 
-      <!-- RIGHT RAIL: Action Dock & 4T Working Diagnosis -->
-      <aside id="dock">
-        <div class="dtabs" id="dtabs" role="tablist" aria-label="Kelompok tindakan"></div>
-        <div id="actions"></div>
-        <div class="dx">
-          <div class="lbl">Diagnosis Kerja 4T (klik tandai + / −)</div>
-          <div class="tees" id="tees"></div>
-          <button class="end" id="endBtn">Akhiri Kasus &amp; Debrief OSCE</button>
-        </div>
+      <!-- KOLOM KANAN (5/12 di Laptop): Versi Perangkat & Pilih Langsung Kasus 4T -->
+      <aside class="side-col">
+
+        <!-- Section 1: Pilihan Versi Perangkat -->
+        <section aria-labelledby="editions-heading">
+          <div class="sec-head-row">
+            <h3 id="editions-heading" class="sec-title">Pilihan Versi &amp; Perangkat</h3>
+            <span class="sec-pill">Mobile Ready</span>
+          </div>
+          <p class="sec-sub">
+            Kedua versi menggunakan mesin fisiologi, 3 kasus 4T, Mode Belajar, dan skor OSCE yang sama persis.
+          </p>
+
+          <div class="card-stack">
+            <!-- Featured Mobile Phone Version -->
+            <a href="./mobile.html" class="sim-card featured-mobile">
+              <div class="card-top">
+                <div class="tag-group">
+                  <span class="tag tag-amber">Mobile v1.0</span>
+                  <span class="tag tag-slate">Smartphone</span>
+                  <span class="tag tag-emerald">Terbaru</span>
+                </div>
+                <span class="card-go">
+                  Buka di HP
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </span>
+              </div>
+              <h4 class="card-title">OB-SIM PPH — Versi Mobile Optimized</h4>
+              <p class="card-desc">
+                Dioptimalkan untuk layar HP (<strong>portrait &amp; landscape</strong>) dengan strip TTV <em>sticky</em>, navigasi tab bawah ramah ibu jari, animasi ruang resusitasi responsif, dan panduan <strong>Mode Belajar</strong> ringkas.
+              </p>
+            </a>
+
+            <!-- Desktop / Tablet Full Cockpit -->
+            <a href="./sim.html" class="sim-card">
+              <div class="card-top">
+                <div class="tag-group">
+                  <span class="tag tag-sky">Desktop / Tablet</span>
+                  <span class="tag tag-slate">Kokpit 3-Kolom</span>
+                </div>
+                <span class="card-go">
+                  Mainkan
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </span>
+              </div>
+              <h4 class="card-title">OB-SIM PPH — Versi Utama (Full Cockpit)</h4>
+              <p class="card-desc">
+                Tampilan paralel penuh: monitor telemetri + E-MOTIVE di kiri, panggung resusitasi 2.5D &amp; prosedur di tengah, serta panel tindakan cepat di kanan. Ideal untuk presentasi &amp; layar besar.
+              </p>
+            </a>
+          </div>
+        </section>
+
+        <!-- Section 2: Pilih Langsung Kasus Klinis (4T) -->
+        <section aria-labelledby="cases-heading">
+          <div class="sec-head-row">
+            <h3 id="cases-heading" class="sec-title">Skenario Kasus Klinis (4T)</h3>
+            <span class="ver-txt">Auto-deteksi Desktop / HP</span>
+          </div>
+
+          <div class="card-stack">
+            <a href="./sim.html?case=0" data-case="0" class="sim-card case-card">
+              <div class="card-top">
+                <div class="tag-group">
+                  <span class="tag tag-amber">Kasus 01</span>
+                  <span class="tag tag-emerald">Tone + Tissue</span>
+                </div>
+                <span class="card-go">
+                  Mulai
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </span>
+              </div>
+              <h4 class="card-title">Atonia Uteri &amp; Retensi Sisa Plasenta</h4>
+              <p class="card-desc">Ny. R (29 th, G2P2A0) · Induksi oksitosin &amp; makrosomia; fundus lembek, kandung kemih penuh, defek kotiledon.</p>
+            </a>
+
+            <a href="./sim.html?case=1" data-case="1" class="sim-card case-card">
+              <div class="card-top">
+                <div class="tag-group">
+                  <span class="tag tag-sky">Kasus 02</span>
+                  <span class="tag tag-rose">Trauma</span>
+                </div>
+                <span class="card-go">
+                  Mulai
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </span>
+              </div>
+              <h4 class="card-title">Laserasi Serviks &amp; Dinding Vagina</h4>
+              <p class="card-desc">Ny. S (26 th, G1P1A0) · Pascaekstraksi vakum; uterus keras berkontraksi baik dengan perdarahan merah terang aktif.</p>
+            </a>
+
+            <a href="./sim.html?case=2" data-case="2" class="sim-card case-card">
+              <div class="card-top">
+                <div class="tag-group">
+                  <span class="tag tag-violet">Kasus 03</span>
+                  <span class="tag tag-rose">Thrombin + Tone</span>
+                </div>
+                <span class="card-go">
+                  Mulai
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </span>
+              </div>
+              <h4 class="card-title">Solusio Plasenta, Syok &amp; Koagulopati</h4>
+              <p class="card-desc">Ny. M (37 th, G4P4A0) · Rujukan dengan syok hipovolemik, hipotermia, fibrinogen rendah, dan kebutuhan transfusi masif (MTP).</p>
+            </a>
+          </div>
+        </section>
+
       </aside>
-    </main>
 
-    <footer class="disclaimer" id="disclaimerBar"></footer>
-  </div>
+    </div>
+  </main>
 
-  <div id="toast" class="hidden" role="status"></div>
-  <div id="veil" class="veil hidden"></div>
+  <footer>
+    <p>
+      <strong>Disclaimer Edukasi:</strong> Model fisiologi dalam simulasi ini bersifat ilustratif dan belum tervalidasi secara klinis. Perangkat lunak ini dikembangkan untuk tujuan simulasi pendidikan medis (<strong>PPDS Ilmu Kedokteran Emergensi FKUI–RSCM · Ikatan Residen Kedokteran Emergensi / IREM</strong>) dan tidak menggantikan protokol klinis resmi maupun keputusan dokter penanggung jawab pasien di dunia nyata.
+    </p>
+  </footer>
 
-  <script src="data/clinical-rules.js"></script>
-  <script src="data/sprites.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/views/bay.js"></script>
-  <script src="js/views/speculum.js"></script>
-  <script src="js/views/kbi.js"></script>
-  <script src="js/views/usg.js"></script>
-  <script src="js/views/scale.js"></script>
-  <script>window.OBSIM.api.boot();</script>
+  <script>
+    /* Smart device routing for direct 4T case cards: smartphone screens open mobile.html automatically */
+    (function () {
+      const isPhone = window.matchMedia('(max-width: 820px)').matches || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+      if (!isPhone) return;
+      document.querySelectorAll('a[data-case]').forEach(a => {
+        a.href = './mobile.html?case=' + a.dataset.case;
+      });
+    })();
+  </script>
 </body>
 </html>

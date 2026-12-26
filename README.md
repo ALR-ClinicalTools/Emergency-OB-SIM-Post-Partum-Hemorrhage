@@ -41,13 +41,13 @@
 
 ### 1. Langsung Offline (Tanpa Server / Internet)
 1. Unduh atau clone repositori ini.
-2. Buka file `index.html` langsung di browser modern (Chrome, Edge, Firefox, Safari).
-3. Seluruh aset gambar telah tertanam (*embedded*) di `data/sprites.js` sehingga berjalan 100% offline via `file://` tanpa error CORS.
+2. Buka `index.html` (Halaman Utama), `sim.html` (Kokpit Desktop/Tablet), atau `mobile.html` (Versi Smartphone) langsung di browser modern.
+3. Seluruh aset gambar simulasi telah tertanam (*embedded*) di `data/sprites.js` sehingga berjalan 100% offline via `file://` tanpa error CORS.
 
-### 2. Via GitHub Pages (Online untuk Presentasi / Kelas)
-1. Buka **Settings → Pages** pada repositori ini.
-2. Pada bagian **Build and deployment**, pilih **Source: Deploy from a branch**, lalu pilih branch `main` dan folder `/ (root)`.
-3. Klik **Save** dan tunggu ±1 menit hingga tautan GitHub Pages aktif.
+### 2. Via GitHub Pages (Online — Desktop & Smartphone)
+- **Halaman Utama (Homepage):** `https://alr-clinicaltools.github.io/Emergency-OB-SIM-Post-Partum-Hemorrhage/`
+- **Versi Utama (Desktop / Tablet):** `https://alr-clinicaltools.github.io/Emergency-OB-SIM-Post-Partum-Hemorrhage/sim.html`
+- **Versi Mobile Optimized (HP):** `https://alr-clinicaltools.github.io/Emergency-OB-SIM-Post-Partum-Hemorrhage/mobile.html`
 
 ---
 
@@ -55,9 +55,12 @@
 
 ```text
 OB-SIM-PPH/
-├── index.html              # Antarmuka utama (cockpit 3 kolom)
+├── index.html              # Halaman Utama (tema ALR-ClinicalTools // EM EduGames + logo IREM & Prodi EM UI)
+├── sim.html                # Simulator Utama (kokpit 3 kolom untuk Desktop / Tablet)
+├── mobile.html             # Simulator Versi Mobile Optimized (khusus HP portrait & landscape)
 ├── css/
-│   └── style.css           # Styling responsif, HUD klinis, dan indikator Mode Belajar
+│   ├── style.css           # Styling HUD klinis utama & indikator Mode Belajar
+│   └── mobile.css          # Layout mobile-first (sticky TTV strip, bottom nav, sheet pengaturan)
 ├── data/
 │   ├── clinical-rules.js   # Single source of truth: dosis, ambang E-MOTIVE, MEOWS, QBL, 3 kasus
 │   └── sprites.js          # Aset visual base64 (offline-safe)
@@ -69,7 +72,7 @@ OB-SIM-PPH/
 │       ├── kbi.js          # Simulasi Kompresi Bimanual Interna berlapis
 │       ├── usg.js          # POCUS / USG bedside
 │       └── scale.js        # Estimasi visual & Timbangan QBL objektif
-└── assets/                 # File sumber gambar sprite pasien, tim medis, dan plat KBI
+└── assets/                 # Logo IREM & Prodi EM UI, sprite pasien, tim medis, dan plat KBI
 ```
 
 ---

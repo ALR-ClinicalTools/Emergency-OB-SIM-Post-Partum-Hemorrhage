@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09121e">
+  <title>OB-SIM PPH · Versi Mobile (HP)</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body class="mobile-app" data-mtab="stage">
+  <div id="app">
+
+    <!-- 1. COMPACT MOBILE TOP HEADER -->
+    <header class="topbar m-topbar">
+      <a class="m-icon-btn" href="./index.html" aria-label="Halaman Utama" title="Halaman Utama">🏠</a>
+      <div class="pt-meta">
+        <b id="ptName">OB-SIM · PPH</b>
+        <span id="ptSub">Memuat kasus…</span>
+      </div>
+      <div class="clock-box m-clock">
+        <div>
+          <small id="clockModeLbl">Mode Aksi</small>
+          <div class="clock-val num" id="clock" aria-label="Jam simulasi">00:00</div>
+        </div>
+        <span class="clock-delta" id="clockDelta">+00:00</span>
+      </div>
+      <button class="hbtn m-wait-btn" id="waitBtn" title="Observasi / lanjutkan waktu +1 menit">+1m</button>
+      <button class="m-icon-btn" id="mDrawerBtn" aria-label="Menu &amp; Pengaturan" title="Menu &amp; Pengaturan">⚙</button>
+    </header>
+
+    <!-- 2. ALWAYS-VISIBLE STICKY TELEMETRY STRIP -->
+    <section class="m-vitals-strip" aria-label="Ringkasan tanda vital">
+      <div class="mv" id="m-hr"><small>HR</small><b class="num">--</b></div>
+      <div class="mv" id="m-bp"><small>TD</small><b class="num">--/--</b></div>
+      <div class="mv" id="m-spo2"><small>SpO₂</small><b class="num">--%</b></div>
+      <div class="mv" id="m-si"><small>SI</small><b class="num">--</b></div>
+      <button class="mv mv-btn" id="m-qbl" title="Buka Timbangan QBL"><small>QBL</small><b class="num">0mL</b></button>
+      <button class="mv mv-btn" id="m-meows" title="Buka Tabel MEOWS"><small>MEOWS</small><b class="num">0M</b></button>
+    </section>
+
+    <!-- 3. COMPACT COLLAPSIBLE LEARNING COACH BAR -->
+    <div id="coachBar" class="coach-bar m-coach hidden" aria-live="polite"></div>
+
+    <!-- 4. MOBILE TABBED WORKSPACE -->
+    <main class="workspace m-workspace">
+
+      <!-- PANEL A: RUANG RESUSITASI & PROSEDUR (STAGE) -->
+      <section id="left" class="m-panel" data-mpanel="stage">
+        <div class="stage-toprow">
+          <div class="views" id="views" role="tablist" aria-label="Tampilan klinis"></div>
+        </div>
+        <div class="stagewrap">
+          <div class="stage" id="stage">
+            <div class="view" id="view"></div>
+            <div class="finding hidden" id="finding" aria-live="polite"></div>
+          </div>
+        </div>
+        <button class="ticker" id="ticker">
+          <span class="msg" id="tickerMsg"></span>
+          <span class="more">Log ▸</span>
+        </button>
+        <div class="m-quick-bar">
+          <button class="m-qbtn primary" data-jump-tab="actions">⚡ Buka Panel Tindakan &amp; Obat</button>
+          <button class="m-qbtn" data-jump-tab="status">📊 Bundel E-MOTIVE</button>
+          <button class="m-qbtn" data-jump-tab="dx">🎯 Diagnosis 4T / OSCE</button>
+        </div>
+      </section>
+
+      <!-- PANEL B: TINDAKAN & OBAT (ACTIONS) -->
+      <aside id="dock" class="m-panel" data-mpanel="actions">
+        <div class="dtabs" id="dtabs" role="tablist" aria-label="Kelompok tindakan"></div>
+        <div id="actions"></div>
+      </aside>
+
+      <!-- PANEL C: TELEMETRI LENGKAP, MEOWS & BUNDEL E-MOTIVE (STATUS) -->
+      <aside id="telemetry" class="m-panel" data-mpanel="status" aria-label="Tanda vital, MEOWS, dan E-MOTIVE">
+        <div class="rail-head">BUNDEL E-MOTIVE (TARGET ≤ 15 MENIT)</div>
+        <section id="emotive" aria-label="Pelacak bundel E-MOTIVE"></section>
+
+        <div class="rail-head" style="margin-top:6px">TANDA VITAL &amp; SKOR LENGKAP</div>
+        <section id="vitals">
+          <div class="vt" id="v-hr"><small>Nadi</small><strong class="num"></strong></div>
+          <div class="vt" id="v-bp"><small>TD</small><strong class="num"></strong></div>
+          <div class="vt" id="v-rr"><small>Napas</small><strong class="num"></strong></div>
+          <div class="vt" id="v-spo2"><small>SpO₂</small><strong class="num"></strong></div>
+          <div class="vt" id="v-temp"><small>Suhu</small><strong class="num"></strong></div>
+          <div class="vt" id="v-si"><small>Shock Idx</small><strong class="num"></strong></div>
+        </section>
+
+        <div class="rail-scores">
+          <button class="vt" id="v-meows"><small>MEOWS (Klik Tabel)</small><strong class="num"></strong></button>
+          <button class="vt" id="v-qbl"><small>Jumlah Darah (QBL)</small><strong class="num"></strong></button>
+        </div>
+      </aside>
+
+      <!-- PANEL D: DIAGNOSIS KERJA 4T & DEBRIEF OSCE (DX) -->
+      <section id="mDxPanel" class="m-panel" data-mpanel="dx" aria-label="Diagnosis kerja 4T dan debrief OSCE">
+        <div class="dx m-dx-card">
+          <div class="lbl">Diagnosis Kerja 4T (ketuk untuk tandai Positif / Negatif)</div>
+          <div class="tees" id="tees"></div>
+          <div class="m-4t-cheat">
+            <div><b>Tone:</b> Atonia uteri (fundus lembek/boggy)</div>
+            <div><b>Trauma:</b> Laserasi serviks, dinding vagina, perineum, inversio/ruptur</div>
+            <div><b>Tissue:</b> Retensi sisa plasenta / kotiledon / bekuan di kavum</div>
+            <div><b>Thrombin:</b> Koagulopati (fibrinogen &lt; 200 mg/dL, solusio, DIC)</div>
+          </div>
+          <button class="end" id="endBtn">Akhiri Kasus &amp; Debrief OSCE</button>
+        </div>
+        <footer class="disclaimer m-disclaimer" id="disclaimerBar"></footer>
+      </section>
+
+    </main>
+
+    <!-- 5. THUMB-FRIENDLY BOTTOM NAVIGATION BAR -->
+    <nav class="m-bottom-nav" aria-label="Navigasi utama mobile">
+      <button class="m-nav-btn active" id="m-nav-stage" data-mtab="stage" aria-selected="true">
+        <span class="m-nav-ico">🏥</span>
+        <span class="m-nav-lbl">Ruang</span>
+        <span class="m-nav-dot hidden" id="m-dot-stage"></span>
+      </button>
+      <button class="m-nav-btn" id="m-nav-actions" data-mtab="actions" aria-selected="false">
+        <span class="m-nav-ico">⚡</span>
+        <span class="m-nav-lbl">Aksi</span>
+        <span class="m-nav-dot hidden" id="m-dot-actions"></span>
+      </button>
+      <button class="m-nav-btn" id="m-nav-status" data-mtab="status" aria-selected="false">
+        <span class="m-nav-ico">📊</span>
+        <span class="m-nav-lbl">E-MOTIVE</span>
+        <span class="m-nav-badge" id="m-em-badge">0/6</span>
+      </button>
+      <button class="m-nav-btn" id="m-nav-dx" data-mtab="dx" aria-selected="false">
+        <span class="m-nav-ico">🎯</span>
+        <span class="m-nav-lbl">4T / OSCE</span>
+        <span class="m-nav-badge" id="m-dx-badge">0/4</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- SLIDE-UP MOBILE SETTINGS & TOOLS SHEET -->
+  <div id="mSheetBackdrop" class="m-sheet-backdrop hidden">
+    <div class="m-sheet" role="dialog" aria-modal="true" aria-label="Pengaturan &amp; Pedoman">
+      <div class="m-sheet-head">
+        <b>Menu &amp; Pengaturan Simulasi</b>
+        <button class="m-icon-btn" id="mSheetClose" aria-label="Tutup">✕</button>
+      </div>
+      <div class="m-sheet-grid">
+        <button class="hbtn learn-btn" id="learnBtn">🎓 Belajar: ON</button>
+        <button class="hbtn active" id="timeModeBtn">Mode: Aksi</button>
+        <button class="hbtn hidden" id="speed">1×</button>
+        <button class="hbtn hidden" id="pause">Jeda</button>
+        <button class="hbtn" id="refBtn">📖 Kamus &amp; Pedoman</button>
+        <button class="hbtn" id="menu">📋 Pilih Kasus</button>
+        <a class="hbtn" href="./sim.html" style="text-decoration:none;text-align:center">💻 Versi Desktop</a>
+        <a class="hbtn" href="./index.html" style="text-decoration:none;text-align:center">🏠 Halaman Utama</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden" role="status"></div>
+  <div id="veil" class="veil hidden"></div>
+
+  <script src="data/clinical-rules.js"></script>
+  <script src="data/sprites.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/views/bay.js"></script>
+  <script src="js/views/speculum.js"></script>
+  <script src="js/views/kbi.js"></script>
+  <script src="js/views/usg.js"></script>
+  <script src="js/views/scale.js"></script>
+  <script>window.OBSIM.api.boot();</script>
+</body>
+</html>
