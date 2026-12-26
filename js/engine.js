@@ -437,8 +437,8 @@
   }
 
   function finding(title, html) {
-    // Re-orient back to Ruang Resusitasi first so finding card appears right alongside the patient
-    returnToBay();
+    // Keep the current active stage view (e.g. Inspekulo, POCUS, Bay) — only ensure mobile shows stage tab!
+    if (isMobileApp()) setMobileTab('stage');
     const f = $('#finding');
     f.innerHTML = `<button class="x" aria-label="Tutup temuan">×</button><h4>${title}</h4>${html}`;
     f.classList.remove('hidden');
@@ -541,11 +541,12 @@
   }
 
   const ACT = {
-    abcde() { mark('abcde'); spendActionTime('abcde'); finding('Primary Survey (ABCDE)', `<p>${OBSIM.S.c.abcde}</p>`); log('Primary survey dilakukan.'); },
+    abcde() { mark('abcde'); spendActionTime('abcde'); returnToBay(); finding('Primary Survey (ABCDE)', `<p>${OBSIM.S.c.abcde}</p>`); log('Primary survey dilakukan.'); },
     history() {
       mark('history');
       spendActionTime('history');
       const c = OBSIM.S.c;
+      returnToBay();
       finding('Anamnesis & Faktor Risiko', `<p>${c.history}</p><p class="muted">Estimasi volume darah (EBV) ±${c.ebv.toLocaleString('id-ID')} mL (100 mL/kg hamil aterm).</p>`);
       log('Anamnesis & faktor risiko dicatat.');
     },
@@ -558,15 +559,16 @@
         : firm ? 'Fundus sekarang keras, bulat, dan berkontraksi baik.'
         : S.tone > 0.5 ? 'Fundus mulai mengeras, tetapi cenderung lembek kembali bila stimulasi berhenti.'
         : S.c.fundus;
+      returnToBay();
       finding('Palpasi Fundus Uteri', `<p>${txt}</p>`);
       log('Palpasi fundus uteri dilakukan.');
     },
     genital() { setView('spec'); },
-    placenta() { mark('placenta'); spendActionTime('placenta'); finding('Pemeriksaan Plasenta & Selaput', `<p>${OBSIM.S.c.placenta}</p>`); log('Kelengkapan plasenta & selaput diperiksa.'); },
+    placenta() { mark('placenta'); spendActionTime('placenta'); returnToBay(); finding('Pemeriksaan Plasenta & Selaput', `<p>${OBSIM.S.c.placenta}</p>`); log('Kelengkapan plasenta & selaput diperiksa.'); },
     usg() { setView('usg'); },
     labs() {
       const S = OBSIM.S;
-      if (S.labsShown) { showLabs(); return; }
+      if (S.labsShown) { returnToBay(); showLabs(); return; }
       if (S.labsAt === null) {
         spendActionTime('labs');
         S.labsAt = S.t + 120;
