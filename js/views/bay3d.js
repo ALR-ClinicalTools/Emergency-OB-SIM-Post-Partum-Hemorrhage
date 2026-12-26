@@ -35,6 +35,7 @@
     suite:    { theta: 0.34, phi: 1.12, radius: 4.45, tx: 0.04, ty: 0.88, tz: 0.04 },
     patient:  { theta: 0.24, phi: 1.02, radius: 2.35, tx: -0.36, ty: 0.96, tz: 0.08 },
     litho:    { theta: 1.08, phi: 1.12, radius: 2.65, tx: 0.65, ty: 0.86, tz: 0.06 },
+    specDive: { theta: 1.54, phi: 1.38, radius: 0.88, tx: 0.50, ty: 0.82, tz: 0.00 },
     kbi:      { theta: 0.72, phi: 1.06, radius: 2.55, tx: 0.24, ty: 0.92, tz: 0.14 },
     drape:    { theta: 0.62, phi: 1.18, radius: 2.75, tx: 0.28, ty: 0.70, tz: 0.22 },
     monitor:  { theta: 0.08, phi: 1.32, radius: 2.70, tx: 0.48, ty: 1.68, tz: -1.45 }
@@ -46,7 +47,8 @@
     lx: 0, ly: 0,
     preset: 'suite',
     forceLitho: false,
-    forceKbi: false
+    forceKbi: false,
+    diving: false
   };
 
   /* Transient Clinical FX Banner Queue */
@@ -56,13 +58,42 @@
     if (fxQueue.length > 3) fxQueue.shift();
   };
 
-  /* Helper so speculum.js or external views can open the 3D bay straight in Lithotomy mode! */
-  OBSIM.setBay3dMode = function (mode) {
+  /* Helper so speculum.js or external views can open the 3D bay straight in Lithotomy mode (with smooth pull-out!) */
+  OBSIM.setBay3dMode = function (mode, pullOutFromSpec = false) {
+    camState.diving = false;
     camState.forceLitho = (mode === 'litho');
     camState.forceKbi   = (mode === 'kbi');
     const p = CAM_PRESETS[mode] || CAM_PRESETS.suite;
     camState.preset = CAM_PRESETS[mode] ? mode : 'suite';
+    if (pullOutFromSpec) {
+      lithoBlend = 1;
+      Object.assign(camState.cur, CAM_PRESETS.specDive);
+    }
     Object.assign(camState.goal, p);
+  };
+
+  /* Cinematic 3D Lithotomy Camera Dive straight into the 360° Speculum POV! */
+  OBSIM.diveToSpeculum = function (onComplete) {
+    if (camState.diving) return;
+    camState.diving = true;
+    camState.forceLitho = true;
+    camState.forceKbi = false;
+    camState.preset = 'litho';
+    // Phase 1: swing smoothly to perineal lithotomy alignment & drop foot section
+    Object.assign(camState.goal, CAM_PRESETS.litho);
+    OBSIM.triggerBayFx('litho', '🦵 Posisi Litotomi → Zoom ke POV Spekulum…', '#4de2e2');
+    setTimeout(() => {
+      if (!camState.diving) return;
+      // Phase 2: camera dives straight between the stirrups into the illuminated speculum aperture!
+      Object.assign(camState.goal, CAM_PRESETS.specDive);
+      const shell = document.getElementById('bayShell');
+      if (shell) shell.classList.add('bay3d-diving');
+      setTimeout(() => {
+        camState.diving = false;
+        if (shell) shell.classList.remove('bay3d-diving');
+        if (onComplete) onComplete();
+      }, 520);
+    }, 480);
   };
 
   /* ---------- Smooth 4-Band Cel-Shading Gradient & Material Factories ---------- */
@@ -1367,8 +1398,11 @@
     /* 6. Animate 4 Chibi-Anime Staff Members (Including Lithotomy Speculum & KBI Postures!) */
     let tgtDocX = -0.76, tgtDocZ = 1.04, tgtDocY = 0, tgtDocYaw = Math.PI * 0.85;
     if (inLitho) {
-      // Seated on exam stool at the perineal foot of bed holding 3D bivalve speculum!
-      tgtDocX = 1.18; tgtDocZ = 0.02; tgtDocY = -0.10; tgtDocYaw = -Math.PI / 2;
+      // Seated on exam stool at the perineal foot of bed holding 3D bivalve speculum (moves smoothly aside during POV dive!)
+      tgtDocX = camState.diving ? 1.55 : 1.18;
+      tgtDocZ = camState.diving ? 0.58 : 0.02;
+      tgtDocY = -0.10;
+      tgtDocYaw = -Math.PI / 2;
     } else if (inKbi) {
       // Standing close at right-perineal side performing bimanual uterine compression!
       tgtDocX = 0.78; tgtDocZ = 0.58; tgtDocY = 0; tgtDocYaw = -Math.PI * 0.70;

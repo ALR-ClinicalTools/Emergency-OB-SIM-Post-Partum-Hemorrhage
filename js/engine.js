@@ -964,6 +964,16 @@
   ];
 
   function setView(v) {
+    // In Alt 3D mode, smoothly dive the 3D camera from Lithotomy bed straight into the Speculum POV!
+    if (v === 'spec' && OBSIM.S.view === 'bay' && OBSIM.diveToSpeculum) {
+      $('#finding').classList.add('hidden');
+      OBSIM.diveToSpeculum(() => {
+        OBSIM.S.view = 'spec';
+        renderView();
+        renderCoach();
+      });
+      return;
+    }
     OBSIM.S.view = v;
     $('#finding').classList.add('hidden');
     if (isMobileApp()) setMobileTab('stage');

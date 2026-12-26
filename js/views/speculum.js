@@ -754,7 +754,7 @@
         return `<path class="cseg" id="cseg${i}" d="M${50 + r * Math.cos(a0)} ${50 + r * Math.sin(a0)}A${r} ${r} 0 0 1 ${50 + r * Math.cos(a1)} ${50 + r * Math.sin(a1)}"/>`;
       }).join('');
 
-      el.innerHTML = `<div class="spec-shell">
+      el.innerHTML = `<div class="spec-shell${OBSIM.setBay3dMode ? ' spec-dive-in' : ''}">
         <div class="spec-canvas-wrap">
           <div class="spec-plate" id="specPlate">
             <canvas class="spec-base" id="specBaseCanvas" width="${W}" height="${H}"></canvas>
@@ -901,12 +901,12 @@
       const b3d = $('#btnSpec3dBed', el);
       if (b3d) {
         b3d.onclick = () => {
-          OBSIM.setBay3dMode('litho');
+          OBSIM.setBay3dMode('litho', true);
           api.setView('bay');
         };
       }
       $('#btnSpecBack', el).onclick = () => {
-        if (OBSIM.setBay3dMode) OBSIM.setBay3dMode('suite');
+        if (OBSIM.setBay3dMode) OBSIM.setBay3dMode('suite', true);
         api.setView('bay');
       };
 
