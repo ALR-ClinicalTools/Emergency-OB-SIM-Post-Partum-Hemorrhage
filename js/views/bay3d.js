@@ -1,23 +1,30 @@
 /* ============================================================================
- * OB-SIM PPH — High-Fidelity 3D Chibi-Anime Resuscitation Suite (bay3d.js)
- * - Sculpted chibi-anime characters closely matching the 2D reference art:
- *   Dokter Jaga (dark charcoal EM scrubs, stitched scrub cap, rectangular
- *   glasses with temples, semi-large arched brows, stubble, ID badge, dual-tube
- *   stethoscope, 5-finger nitrile gloves, sneakers), Bidan (layered draped teal
- *   hijab + inner ciput + pleated mask), Perawat (navy scrubs + parted bangs &
- *   bun + mask), Konsulen Obsgyn (tailored white coat, silver hair, glasses),
- *   and Obstetric Patient (layered sweeping chestnut hair, quilted underpad).
- * - Convertible 3D Obstetric Resuscitation Bed with deployable chrome Lithotomy
- *   Stirrups, retractable foot section, sterile lithotomy drape, exam light,
- *   and seated Dokter Jaga holding a 3D bivalve speculum during Lithotomy view!
- * - Live 3D Bedside KBI posture (internal gloved arm + external fundal hand).
- * - ALL bedside PPH interventions rendered live in 3D on the bed & patient.
+ * OB-SIM PPH — Nendoroid-Grade Chibi-Anime 3D Resuscitation Suite (bay3d.js)
+ * - True ~2.3-head Nendoroid chibi proportions with custom LatheGeometry
+ *   plump-cheek sculpted heads, crisp anime outlines, and 1024x512 luminous
+ *   anime face textures (crescent-glow irises, catchlights, lash flicks,
+ *   anime cheek blush lines, dynamic blinking/pallor/sweat/expression).
+ * - Custom painted CanvasTexture clothing & accessories inspired directly by
+ *   the user's chibi references:
+ *   * Dokter Jaga: Patterned "EMERGENCY" scrub cap (pills/capsules/vials),
+ *     thick arched brows, rounded-rect glasses with temples, chin stubble,
+ *     charcoal V-neck scrubs with pocket/pens/ID, stethoscope, 5-finger gloves.
+ *   * Bidan: Smooth layered teal hijab framing plump cheeks, pleated mask,
+ *     textured teal scrubs with pockets/lanyard, white medical Crocs.
+ *   * Perawat: Swept anime bangs + low side bun, navy scrubs with scissors &
+ *     pens in chest pocket, pleated mask, white sneakers.
+ *   * Konsulen Obsgyn: Layered anime hair spikes, glasses, tailored white coat
+ *     with lapels/pockets/tie over dark scrubs, stethoscope (walks in on help!).
+ *   * Obstetric Patient: Layered swept tapered anime bangs + hair highlight arc,
+ *     luminous anime eyes reacting live to PPH shock/distress/recovery, quilted
+ *     underpad & dynamic blood stain.
+ * - Convertible 3D Lithotomy Bed + Cinematic Camera Dive into Inspekulo POV
+ *   + Live 3D Bedside KBI posture + ALL 3D bedside interventions!
  * ============================================================================ */
 (function (global) {
   'use strict';
   const OBSIM = (global.OBSIM = global.OBSIM || {});
 
-  /* ---------- Persistent Scene Handles ---------- */
   let rafId = null;
   let renderer = null;
   let scene = null;
@@ -25,19 +32,19 @@
   let lastTs = 0;
   let clockT = 0;
   let obgynWalk = 0;
-  let lithoBlend = 0; // Smooth 0 -> 1 animation converting bed & patient into Lithotomy!
+  let lithoBlend = 0;
   let resizeObs = null;
   let refs = null;
   let hotAnchors = null;
 
   /* Camera Spherical Orbit Presets */
   const CAM_PRESETS = {
-    suite:    { theta: 0.34, phi: 1.12, radius: 4.45, tx: 0.04, ty: 0.88, tz: 0.04 },
-    patient:  { theta: 0.24, phi: 1.02, radius: 2.35, tx: -0.36, ty: 0.96, tz: 0.08 },
+    suite:    { theta: 0.22, phi: 1.18, radius: 4.85, tx: 0.05, ty: 0.78, tz: 0.12 },
+    patient:  { theta: 0.22, phi: 1.02, radius: 2.20, tx: -0.34, ty: 0.96, tz: 0.08 },
     litho:    { theta: 1.08, phi: 1.12, radius: 2.65, tx: 0.65, ty: 0.86, tz: 0.06 },
     specDive: { theta: 1.54, phi: 1.38, radius: 0.88, tx: 0.50, ty: 0.82, tz: 0.00 },
     kbi:      { theta: 0.72, phi: 1.06, radius: 2.55, tx: 0.24, ty: 0.92, tz: 0.14 },
-    drape:    { theta: 0.62, phi: 1.18, radius: 2.75, tx: 0.28, ty: 0.70, tz: 0.22 },
+    drape:    { theta: 0.62, phi: 1.18, radius: 2.70, tx: 0.28, ty: 0.70, tz: 0.22 },
     monitor:  { theta: 0.08, phi: 1.32, radius: 2.70, tx: 0.48, ty: 1.68, tz: -1.45 }
   };
   const camState = {
@@ -51,14 +58,12 @@
     diving: false
   };
 
-  /* Transient Clinical FX Banner Queue */
   let fxQueue = [];
   OBSIM.triggerBayFx = function (type, label, color = '#4de2e2') {
     fxQueue.push({ type, label, color, startT: clockT, dur: 3.0 });
     if (fxQueue.length > 3) fxQueue.shift();
   };
 
-  /* Helper so speculum.js or external views can open the 3D bay straight in Lithotomy mode (with smooth pull-out!) */
   OBSIM.setBay3dMode = function (mode, pullOutFromSpec = false) {
     camState.diving = false;
     camState.forceLitho = (mode === 'litho');
@@ -72,19 +77,16 @@
     Object.assign(camState.goal, p);
   };
 
-  /* Cinematic 3D Lithotomy Camera Dive straight into the 360° Speculum POV! */
   OBSIM.diveToSpeculum = function (onComplete) {
     if (camState.diving) return;
     camState.diving = true;
     camState.forceLitho = true;
     camState.forceKbi = false;
     camState.preset = 'litho';
-    // Phase 1: swing smoothly to perineal lithotomy alignment & drop foot section
     Object.assign(camState.goal, CAM_PRESETS.litho);
     OBSIM.triggerBayFx('litho', '🦵 Posisi Litotomi → Zoom ke POV Spekulum…', '#4de2e2');
     setTimeout(() => {
       if (!camState.diving) return;
-      // Phase 2: camera dives straight between the stirrups into the illuminated speculum aperture!
       Object.assign(camState.goal, CAM_PRESETS.specDive);
       const shell = document.getElementById('bayShell');
       if (shell) shell.classList.add('bay3d-diving');
@@ -96,14 +98,15 @@
     }, 480);
   };
 
-  /* ---------- Smooth 4-Band Cel-Shading Gradient & Material Factories ---------- */
+  /* ---------- Smooth Nendoroid Anime Cel-Shading Materials ---------- */
   let toonGradTex = null;
   function getToonGrad(THREE) {
     if (toonGradTex) return toonGradTex;
+    // Soft warm-lit 4-step anime ramp (brighter midtones so chibi characters look clean & lively!)
     const data = new Uint8Array([
-      122, 128, 150, 255,
-      178, 184, 202, 255,
-      228, 232, 242, 255,
+      152, 156, 174, 255,
+      198, 202, 214, 255,
+      236, 238, 245, 255,
       255, 255, 255, 255
     ]);
     toonGradTex = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
@@ -135,7 +138,8 @@
     return m;
   }
 
-  function addOutline(THREE, targetMesh, scale = 1.038, color = 0x152033) {
+  /* Crisp dark-brown/ink anime figurine outline (just like the reference illustrations!) */
+  function addOutline(THREE, targetMesh, scale = 1.036, color = 0x231b24) {
     const out = new THREE.Mesh(
       targetMesh.geometry,
       new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })
@@ -145,42 +149,86 @@
     return out;
   }
 
-  /* Detailed Articulated Chibi Hand (sculpted palm + thumb + 4 curled fingers!) */
+  /* Custom Plump-Cheek Nendoroid Chibi Head Geometry (LatheGeometry, NOT a plain sphere!) */
+  function createNendoroidHeadGeo(THREE, radius = 0.275) {
+    const pts = [];
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps; // 0 = chin bottom, 1 = crown top
+      const ang = (t - 0.5) * Math.PI; // -PI/2 .. +PI/2
+      let r = Math.cos(ang);
+      let y = Math.sin(ang);
+      // Plump lower chibi cheeks around t = 0.30..0.46, gently tapered cute chin at t < 0.20!
+      const cheekBulge = Math.exp(-Math.pow((t - 0.34) / 0.17, 2)) * 0.085;
+      const chinTaper  = t < 0.16 ? (1 - (0.16 - t) * 1.05) : 1;
+      const crownSoft  = t > 0.72 ? (1 - (t - 0.72) * 0.12) : 1;
+      r = Math.max(0.001, r * (1 + cheekBulge) * chinTaper * crownSoft) * radius;
+      y = y * radius * 0.96;
+      pts.push(new THREE.Vector2(r, y));
+    }
+    const geo = new THREE.LatheGeometry(pts, 36);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* Tapered Sculpted Anime Hair Lock (curved ribbon/strand — NOT floating spheres!) */
+  function createHairLockGeo(THREE, len = 0.26, w0 = 0.055, curveOut = 0.05) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(curveOut * 0.65, -len * 0.38, 0.03),
+      new THREE.Vector3(curveOut, -len * 0.75, 0.02),
+      new THREE.Vector3(curveOut * 0.45, -len, -0.01)
+    ]);
+    const geo = new THREE.TubeGeometry(curve, 12, w0, 10, false);
+    // Taper radius cleanly toward sharp cute anime hair tip!
+    const pos = geo.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const frac = Math.min(1, Math.max(0, -v.y / len)); // 0 at root -> 1 at tip
+      const center = curve.getPoint(frac);
+      const taper = Math.max(0.08, Math.pow(1 - frac, 0.72));
+      v.sub(center).multiplyScalar(taper).add(center);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* Detailed Cute Chibi Hand (rounded palm + thumb + 4 soft fingers) */
   function buildChibiHand(THREE, mat, sideSign = 1) {
     const h = new THREE.Group();
-    const palm = addMesh(THREE, h, new THREE.SphereGeometry(0.044, 14, 12), mat, 0, -0.02, 0);
-    palm.scale.set(1.05, 1.08, 0.72);
-    // Cuff band
-    addMesh(THREE, h, new THREE.CylinderGeometry(0.042, 0.044, 0.032, 12), mat, 0, 0.025, 0);
-    // Thumb angled inward
-    const thumb = addMesh(THREE, h, new THREE.CapsuleGeometry(0.014, 0.028, 5, 8), mat, -sideSign * 0.042, -0.02, 0.022, false);
-    thumb.rotation.set(0.3, 0, sideSign * 0.65);
-    // 4 cute fingers slightly curved
+    const palm = addMesh(THREE, h, new THREE.SphereGeometry(0.046, 14, 12), mat, 0, -0.018, 0);
+    palm.scale.set(1.06, 1.04, 0.76);
+    addOutline(THREE, palm, 1.05, 0x231b24);
+    const thumb = addMesh(THREE, h, new THREE.CapsuleGeometry(0.015, 0.026, 6, 8), mat, -sideSign * 0.044, -0.016, 0.022, false);
+    thumb.rotation.set(0.3, 0, sideSign * 0.68);
     for (let i = 0; i < 4; i++) {
-      const fx = (-0.027 + i * 0.018);
-      const fl = (i === 1 || i === 2) ? 0.032 : 0.026;
-      const fg = addMesh(THREE, h, new THREE.CapsuleGeometry(0.011, fl, 5, 8), mat, fx, -0.062, 0.010, false);
-      fg.rotation.x = 0.28;
+      const fx = (-0.026 + i * 0.0175);
+      const fl = (i === 1 || i === 2) ? 0.028 : 0.022;
+      const fg = addMesh(THREE, h, new THREE.CapsuleGeometry(0.0115, fl, 5, 8), mat, fx, -0.056, 0.010, false);
+      fg.rotation.x = 0.25;
     }
     return h;
   }
 
-  /* ---------- High-Res Chibi-Anime Face Texture (512x256) ---------- */
+  /* ---------- Ultra-Crisp 1024x512 Nendoroid Chibi-Anime Face Texture ---------- */
   function createAnimeFace(THREE, cfg = {}) {
     const cv = document.createElement('canvas');
-    cv.width = 512;
-    cv.height = 256;
+    cv.width = 1024;
+    cv.height = 512;
     const tex = new THREE.CanvasTexture(cv);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     const ctx = cv.getContext('2d');
 
-    const baseSkin = cfg.skin || '#e7b694';
-    const eyeColor = cfg.eyeColor || '#4a2b1d';
-    const eyeHi    = cfg.eyeHi || '#8a5539';
-    const hasMask  = !!cfg.mask;
-    const maskCol  = cfg.maskColor || '#9be3de';
-    const stubble  = !!cfg.stubble;
-    const browsCol = cfg.browColor || '#1e1410';
+    const baseSkin  = cfg.skin || '#f4d1b6';
+    const eyeColor  = cfg.eyeColor || '#4d2b1c';
+    const eyeMid    = cfg.eyeMid || '#8f5233';
+    const eyeGlow   = cfg.eyeGlow || '#d99a62';
+    const hasMask   = !!cfg.mask;
+    const maskCol   = cfg.maskColor || '#c5f2ee';
+    const stubble   = !!cfg.stubble;
+    const browsCol  = cfg.browColor || '#2c1d16';
     const maleStyle = !!cfg.maleStyle;
 
     let lastKey = '';
@@ -196,196 +244,213 @@
       lastKey = key;
 
       const c1 = new THREE.Color(baseSkin);
-      const cPale = new THREE.Color('#cfc6bf');
+      const cPale = new THREE.Color('#dbd4cf');
       c1.lerp(cPale, Math.min(0.84, pallor));
       ctx.fillStyle = '#' + c1.getHexString();
-      ctx.fillRect(0, 0, 512, 256);
+      ctx.fillRect(0, 0, 1024, 512);
 
-      const cx = 256, cy = 128;
+      // Center of front face on LatheGeometry (u = 0.5 -> x = 512, y = 244 right at equator so eyes sit cleanly behind glasses & below cap/hijab!)
+      const cx = 512, cy = 244;
 
-      // Subtle warm anime cheek shading
-      const blushAlpha = Math.max(0.02, (maleStyle ? 0.16 : 0.34) * (1 - pallor * 1.15));
+      // Soft anime rosy cheeks + delicate diagonal /// blush strokes (just like Images 2 & 3!)
+      const blushAlpha = Math.max(0.02, (maleStyle ? 0.24 : 0.44) * (1 - pallor * 1.2));
       if (!hasMask) {
         for (const sd of [-1, 1]) {
-          const g = ctx.createRadialGradient(cx + sd * 40, cy + 16, 2, cx + sd * 40, cy + 16, 20);
-          g.addColorStop(0, `rgba(232, 114, 114, ${blushAlpha.toFixed(2)})`);
-          g.addColorStop(1, 'rgba(232, 114, 114, 0)');
+          const bx = cx + sd * 92, by = cy + 40;
+          const g = ctx.createRadialGradient(bx, by, 4, bx, by, 40);
+          g.addColorStop(0, `rgba(242, 126, 132, ${blushAlpha.toFixed(2)})`);
+          g.addColorStop(1, 'rgba(242, 126, 132, 0)');
           ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(cx + sd * 40, cy + 16, 20, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Crisp thin stubble beard along lower jaw & upper lip for Dokter Jaga (matching 2D reference!)
-      if (stubble && !hasMask) {
-        ctx.fillStyle = 'rgba(48, 34, 26, 0.22)';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 48, 36, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Fine stubble dots
-        ctx.fillStyle = 'rgba(32, 22, 16, 0.34)';
-        for (let sx = cx - 28; sx <= cx + 28; sx += 7) {
-          for (let sy = cy + 42; sy <= cy + 56; sy += 5) {
-            ctx.fillRect(sx + ((sy % 2) * 3), sy, 2, 2);
+          ctx.beginPath(); ctx.arc(bx, by, 40, 0, Math.PI * 2); ctx.fill();
+          if (blushAlpha > 0.14) {
+            ctx.strokeStyle = `rgba(224, 102, 114, ${(blushAlpha * 0.72).toFixed(2)})`;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            for (const dx of [-12, 0, 12]) {
+              ctx.beginPath();
+              ctx.moveTo(bx + dx - 5, by + 7);
+              ctx.lineTo(bx + dx + 5, by - 7);
+              ctx.stroke();
+            }
           }
         }
       }
 
-      // Expressive Glossy Anime Eyes
+      // Warm thin stubble beard along chin/jawline & faint mustache (EXACT match to Image 2 dr. Alrein!)
+      if (stubble && !hasMask) {
+        ctx.fillStyle = 'rgba(72, 48, 34, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 104, 112, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(54, 34, 24, 0.58)';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        for (let a = -0.95; a <= 0.95; a += 0.11) {
+          const sx = cx + Math.sin(a) * 116;
+          const sy = cy + 62 + Math.cos(a) * 56;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.sin(a) * 5, sy + 9); ctx.stroke();
+        }
+        for (const sd of [-1, 1]) {
+          for (let k = 0; k < 5; k++) {
+            const mx = cx + sd * (12 + k * 8);
+            const my = cy + 52 + k * 1.4;
+            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + sd * 3, my + 6); ctx.stroke();
+          }
+        }
+      }
+
+      // MASSIVE Luminous Nendoroid Anime Eyes!
       const droop = mood === 'critical' ? 0.62 : mood === 'shock' ? 0.28 : 0;
       const effBlink = Math.min(1, Math.max(blink, droop));
 
       for (const sd of [-1, 1]) {
-        const ex = cx + sd * 30;
-        const ey = cy - 2;
-        const ew = maleStyle ? 18 : 20;
-        const eh = (maleStyle ? 17 : 22) * (1 - effBlink * 0.88);
+        const ex = cx + sd * 62;
+        const ey = cy - 4;
+        const ew = maleStyle ? 40 : 44;
+        const eh = (maleStyle ? 42 : 49) * (1 - effBlink * 0.88);
 
         if (effBlink > 0.82) {
-          ctx.strokeStyle = '#1b1114';
-          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = '#24161a';
+          ctx.lineWidth = 9.5;
           ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(ex - ew * 0.85, ey + 3);
-          ctx.quadraticCurveTo(ex, ey + (mood === 'anxious' ? -3 : 8), ex + ew * 0.85, ey + 3);
+          ctx.moveTo(ex - ew * 0.85, ey + 6);
+          ctx.quadraticCurveTo(ex, ey + (mood === 'anxious' ? -10 : 18), ex + ew * 0.85, ey + 6);
           ctx.stroke();
         } else {
-          // Sclera with top shadow
+          // Crisp white sclera + soft lavender-grey upper shadow
           ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.ellipse(ex, ey, ew, Math.max(4, eh), 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(130, 150, 185, 0.25)';
-          ctx.beginPath();
-          ctx.ellipse(ex, ey - eh * 0.55, ew * 0.9, Math.max(2, eh * 0.38), 0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.ellipse(ex, ey, ew, Math.max(8, eh), 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(130, 145, 180, 0.22)';
+          ctx.beginPath(); ctx.ellipse(ex, ey - eh * 0.48, ew * 0.92, Math.max(4, eh * 0.42), 0, 0, Math.PI * 2); ctx.fill();
 
-          // Layered Iris
-          const irW = maleStyle ? 12 : 14;
-          const irH = Math.max(4, eh * 0.86);
+          // Large Glossy Layered Anime Iris
+          const irW = maleStyle ? 30 : 34;
+          const irH = Math.max(8, eh * 0.88);
           const ig = ctx.createLinearGradient(ex, ey - irH, ex, ey + irH);
-          ig.addColorStop(0, '#160d0f');
-          ig.addColorStop(0.45, eyeColor);
-          ig.addColorStop(1, eyeHi);
+          ig.addColorStop(0.0, '#1e1112');
+          ig.addColorStop(0.42, eyeColor);
+          ig.addColorStop(0.76, eyeMid);
+          ig.addColorStop(1.0, eyeGlow);
           ctx.fillStyle = ig;
+          ctx.beginPath(); ctx.ellipse(ex - sd * 3, ey + 2, irW, irH, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Luminous warm lower crescent glow inside iris (signature anime figurine look!)
+          ctx.fillStyle = eyeGlow;
+          ctx.globalAlpha = 0.65;
           ctx.beginPath();
-          ctx.ellipse(ex - sd * 1.2, ey + 1, irW, irH, 0, 0, Math.PI * 2);
+          ctx.ellipse(ex - sd * 3, ey + irH * 0.45, irW * 0.66, Math.max(3, irH * 0.30), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          // Deep glossy pupil
+          const pScale = mood === 'anxious' ? 0.78 : mood === 'shock' ? 1.08 : 0.92;
+          ctx.fillStyle = '#140b0d';
+          ctx.beginPath();
+          ctx.ellipse(ex - sd * 3, ey + 2, 13.5 * pScale, Math.max(4, irH * 0.42 * pScale), 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Pupil
-          const pScale = mood === 'anxious' ? 0.78 : mood === 'shock' ? 1.1 : 0.92;
-          ctx.fillStyle = '#110a0c';
-          ctx.beginPath();
-          ctx.ellipse(ex - sd * 1.2, ey + 1.5, 5.8 * pScale, Math.max(2, irH * 0.45 * pScale), 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Specular Anime Catchlights
+          // Large crisp oval main specular highlight + secondary lower sparkle dot
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(ex - sd * 1.2 - 4.4, ey - irH * 0.35, 4.0, 0, Math.PI * 2);
+          ctx.ellipse(ex - sd * 3 - 12, ey - irH * 0.36, 11, 12.5, -0.25, 0, Math.PI * 2);
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(ex - sd * 1.2 + 4.4, ey + irH * 0.38, 2.0, 0, Math.PI * 2);
+          ctx.arc(ex - sd * 3 + 12, ey + irH * 0.38, 5.2, 0, Math.PI * 2);
           ctx.fill();
 
-          // Thick curved upper lash line
-          ctx.strokeStyle = '#180f12';
-          ctx.lineWidth = maleStyle ? 4.4 : 5.0;
+          // Thick sweeping upper anime eyelashes + outer wing flick!
+          ctx.strokeStyle = '#201318';
+          ctx.lineWidth = maleStyle ? 10.5 : 12.0;
           ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(ex - ew, ey - eh * 0.12);
-          ctx.quadraticCurveTo(ex, ey - eh * 1.18, ex + ew, ey - eh * 0.12);
+          ctx.moveTo(ex - ew * 1.02, ey - eh * 0.08);
+          ctx.quadraticCurveTo(ex, ey - eh * 1.24, ex + ew * 1.02, ey - eh * 0.08);
           ctx.stroke();
+          // Cute outer lash flick
+          if (!maleStyle) {
+            ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(ex + sd * ew * 0.92, ey - eh * 0.25);
+            ctx.lineTo(ex + sd * (ew + 11), ey - eh * 0.48);
+            ctx.stroke();
+          }
 
-          // Soft lower lid crease
-          ctx.strokeStyle = 'rgba(42, 24, 26, 0.36)';
-          ctx.lineWidth = 1.6;
+          // Subtle double-eyelid crease above eye
+          ctx.strokeStyle = 'rgba(110, 62, 48, 0.48)';
+          ctx.lineWidth = 3.2;
           ctx.beginPath();
-          ctx.moveTo(ex - ew * 0.65, ey + eh * 0.85);
-          ctx.quadraticCurveTo(ex, ey + eh * 1.04, ex + ew * 0.65, ey + eh * 0.85);
+          ctx.moveTo(ex - ew * 0.65, ey - eh * 1.05);
+          ctx.quadraticCurveTo(ex, ey - eh * 1.32, ex + ew * 0.65, ey - eh * 1.05);
           ctx.stroke();
         }
 
-        // Expressive Brows (semi-large arched brows for Dokter Jaga!)
+        // Expressive Arched Anime Brows (thick semi-large arched brows on Dokter Jaga!)
         ctx.strokeStyle = browsCol;
-        ctx.lineWidth = cfg.thickBrow ? 6.6 : 3.4;
+        ctx.lineWidth = cfg.thickBrow ? 14.5 : 8.0;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        const by = cy - (maleStyle ? 29 : 34);
+        const by = cy - (maleStyle ? 62 : 70);
         if (mood === 'anxious' || mood === 'shock') {
-          ctx.moveTo(ex - sd * 16, by - 5);
-          ctx.quadraticCurveTo(ex, by - 2, ex + sd * 15, by + 6);
+          ctx.moveTo(ex - sd * 32, by - 11);
+          ctx.quadraticCurveTo(ex, by - 3, ex + sd * 30, by + 13);
         } else if (mood === 'focused') {
-          ctx.moveTo(ex - sd * 17, by + 3);
-          ctx.quadraticCurveTo(ex, by - 4, ex + sd * 17, by - 3);
+          ctx.moveTo(ex - sd * 34, by + 4);
+          ctx.quadraticCurveTo(ex, by - 11, ex + sd * 34, by - 3);
         } else if (mood === 'critical') {
-          ctx.moveTo(ex - sd * 15, by + 2);
-          ctx.quadraticCurveTo(ex, by + 4, ex + sd * 14, by + 7);
+          ctx.moveTo(ex - sd * 30, by + 4);
+          ctx.quadraticCurveTo(ex, by + 8, ex + sd * 28, by + 14);
         } else {
-          ctx.moveTo(ex - sd * 15, by + 1);
-          ctx.quadraticCurveTo(ex, by - 4, ex + sd * 15, by + 1);
+          ctx.moveTo(ex - sd * 32, by + 4);
+          ctx.quadraticCurveTo(ex, by - 10, ex + sd * 32, by + 4);
         }
         ctx.stroke();
       }
 
-      // Delicate nose shadow
-      ctx.fillStyle = 'rgba(130, 74, 52, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 16, 2.8, 2.0, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Tiny cute anime nose dot
+      ctx.fillStyle = 'rgba(145, 82, 60, 0.55)';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 36, 5.2, 3.4, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Surgical mask OR anime mouth
+      // Surgical Mask Straps (actual 3D sculpted pleated mask sits cleanly in front!) OR Cute Expressive Anime Mouth
       if (hasMask) {
-        ctx.fillStyle = maskCol;
-        ctx.strokeStyle = '#4e918e';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.roundRect(cx - 58, cy + 9, 116, 54, 13);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(40, 105, 105, 0.35)';
-        ctx.lineWidth = 1.9;
-        for (const py of [cy + 23, cy + 36, cy + 49]) {
-          ctx.beginPath(); ctx.moveTo(cx - 48, py); ctx.lineTo(cx + 48, py); ctx.stroke();
-        }
-        ctx.strokeStyle = '#e8f5f5';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(cx - 58, cy + 18); ctx.lineTo(cx - 102, cy + 4); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx + 58, cy + 18); ctx.lineTo(cx + 102, cy + 4); ctx.stroke();
+        ctx.strokeStyle = '#f2fafc';
+        ctx.lineWidth = 6.0;
+        ctx.beginPath(); ctx.moveTo(cx - 110, cy + 52); ctx.lineTo(cx - 210, cy + 16); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 110, cy + 52); ctx.lineTo(cx + 210, cy + 16); ctx.stroke();
       } else {
-        const lipCol = pallor > 0.55 ? '#9e7c82' : maleStyle ? '#8f4c46' : '#c05a68';
+        const lipCol = pallor > 0.55 ? '#9e7c82' : '#7a3c3a';
         ctx.strokeStyle = lipCol;
-        ctx.fillStyle = '#7c2b38';
-        ctx.lineWidth = 3.2;
+        ctx.fillStyle = '#c45b68';
+        ctx.lineWidth = 6.2;
         ctx.lineCap = 'round';
-        const my = cy + 34;
+        const my = cy + 68;
         if (mood === 'calm') {
           ctx.beginPath();
-          ctx.moveTo(cx - 12, my - 1);
-          ctx.quadraticCurveTo(cx, my + 7, cx + 12, my - 1);
+          ctx.moveTo(cx - 26, my - 2);
+          ctx.quadraticCurveTo(cx, my + 18, cx + 26, my - 2);
           ctx.stroke();
         } else if (mood === 'focused') {
           ctx.beginPath();
-          ctx.moveTo(cx - 12, my + 1);
-          ctx.quadraticCurveTo(cx, my + 3, cx + 12, my + 1);
+          ctx.moveTo(cx - 22, my + 0);
+          ctx.quadraticCurveTo(cx, my + 11, cx + 22, my + 0);
           ctx.stroke();
         } else if (mood === 'anxious') {
-          ctx.beginPath();
-          ctx.ellipse(cx, my + 2, 11, 6.8, 0, 0, Math.PI * 2);
-          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#a83c4c';
+          ctx.beginPath(); ctx.ellipse(cx, my + 5, 22, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#eb8d98';
+          ctx.beginPath(); ctx.ellipse(cx, my + 12, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
         } else {
-          ctx.beginPath();
-          ctx.ellipse(cx, my + 3, 12, 8.8, 0, 0, Math.PI * 2);
-          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#8a2d3a';
+          ctx.beginPath(); ctx.ellipse(cx, my + 7, 25, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
 
+      // Glistening anime sweat drops near temple
       if (sweat) {
-        ctx.fillStyle = '#b9f0ff';
-        ctx.strokeStyle = '#53b8db';
-        ctx.lineWidth = 1.6;
-        for (const [sx, sy, sr] of [[cx + 56, cy - 30, 6], [cx - 58, cy - 20, 4.5]]) {
+        ctx.fillStyle = '#c6f4ff';
+        ctx.strokeStyle = '#4fb3d6';
+        ctx.lineWidth = 3.5;
+        for (const [sx, sy, sr] of [[cx + 118, cy - 62, 13], [cx - 122, cy - 42, 10]]) {
           ctx.beginPath();
           ctx.moveTo(sx, sy - sr * 1.4);
           ctx.quadraticCurveTo(sx + sr, sy, sx, sy + sr);
@@ -401,7 +466,114 @@
     return { tex, draw };
   }
 
-  /* ---------- Live 3D Wall Hemodynamic Monitor ---------- */
+  /* ---------- Custom Patterned "EMERGENCY" Scrub Cap Texture (Inspired by Image 2!) ---------- */
+  function createEmergencyCapTex(THREE) {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#333b47';
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Subtle fabric band seam near lower rim
+    ctx.fillStyle = '#28303b';
+    ctx.fillRect(0, 214, 512, 42);
+    ctx.strokeStyle = '#4c586b';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(0, 214); ctx.lineTo(512, 214); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Cute scattered medical capsules, pills, and tiny medicine vials around cap!
+    const drawCapsule = (x, y, ang, c1, c2) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.fillStyle = c1; ctx.beginPath(); ctx.roundRect(-15, -7.5, 15, 15, [7.5, 0, 0, 7.5]); ctx.fill();
+      ctx.fillStyle = c2; ctx.beginPath(); ctx.roundRect(0, -7.5, 15, 15, [0, 7.5, 7.5, 0]); ctx.fill();
+      ctx.strokeStyle = '#1b2029'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-15, -7.5, 30, 15, 7.5); ctx.stroke();
+      ctx.restore();
+    };
+    drawCapsule(204, 134, -0.5, '#f06262', '#ffd166');
+    drawCapsule(308, 128,  0.4, '#ff7b7b', '#ffffff');
+    drawCapsule(256, 94,   0.1, '#ffd166', '#f4a261');
+    drawCapsule(146, 154,  0.6, '#58bef5', '#ffffff');
+    drawCapsule(368, 150, -0.4, '#46dc8e', '#ffffff');
+    // Small medicine vial & colorful pills
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(334, 156, 16, 22);
+    ctx.fillStyle = '#b45309'; ctx.fillRect(336, 164, 12, 12);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(337, 150, 10, 6);
+    for (const [px, py, pc] of [[228, 108, '#ffd166'], [286, 108, '#58bef5'], [176, 126, '#46dc8e'], [338, 118, '#ff8c94'], [104, 146, '#ffd166'], [412, 146, '#58bef5']]) {
+      ctx.fillStyle = pc; ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Crisp bold "EMERGENCY" centered cleanly within front forehead arc (u = 0.5 -> x = 256!)
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('EMERGENCY', 256, 198);
+
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /* ---------- Custom Detailed Scrub Tunic CanvasTexture (V-neck, pockets, scissors/pens, embroidery!) ---------- */
+  function createScrubTex(THREE, cfg) {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = cfg.baseHex || '#4b5563';
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Subtle vertical shading folds
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    ctx.fillRect(190, 0, 14, 256);
+    ctx.fillRect(308, 0, 14, 256);
+
+    const cx = 256; // Front center (u = 0.5)
+    // Crisp V-neck collar trim
+    ctx.fillStyle = cfg.skinHex || '#f2ceb4';
+    ctx.beginPath(); ctx.moveTo(cx - 42, 0); ctx.lineTo(cx, 66); ctx.lineTo(cx + 42, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = cfg.trimHex || '#2f3640';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(cx - 44, 0); ctx.lineTo(cx, 68); ctx.lineTo(cx + 44, 0); ctx.stroke();
+
+    // Chest pocket (left side of chest = right of image center cx + 52)
+    ctx.fillStyle = cfg.pocketHex || 'rgba(0,0,0,0.14)';
+    ctx.strokeStyle = 'rgba(20,25,35,0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(cx + 34, 72, 54, 58, 8); ctx.fill(); ctx.stroke();
+    // Colorful pens & tiny scissors tucked in pocket (inspired by Image 3!)
+    ctx.fillStyle = '#46dc8e'; ctx.fillRect(cx + 44, 52, 7, 26);
+    ctx.fillStyle = '#ff6b78'; ctx.fillRect(cx + 55, 55, 7, 23);
+    if (cfg.scissors) {
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx + 70, 52, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + 82, 54, 7, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Subtle embroidered chest title on opposite side (Dokter Jaga / EM)
+    if (cfg.embroidery) {
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cfg.embroidery, cx - 56, 98);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText(cfg.subEmb || 'IGD · RSCM', cx - 56, 113);
+    }
+
+    // Two lower hip pockets
+    ctx.fillStyle = cfg.pocketHex || 'rgba(0,0,0,0.12)';
+    for (const dx of [-88, 34]) {
+      ctx.beginPath(); ctx.roundRect(cx + dx, 174, 54, 52, 9); ctx.fill(); ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /* ---------- Live Wall Monitor & RSCM Sign ---------- */
   function createWallMonitorCanvas(THREE) {
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 300;
@@ -471,9 +643,9 @@
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 128;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#dce6f2'; ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#e4edf7'; ctx.fillRect(0, 0, 512, 128);
     ctx.fillStyle = '#1b3654'; ctx.fillRect(0, 0, 512, 16);
-    ctx.fillStyle = '#b92b3a'; ctx.fillRect(20, 96, 472, 10);
+    ctx.fillStyle = '#c23040'; ctx.fillRect(20, 96, 472, 10);
     ctx.fillStyle = '#0f2238'; ctx.font = 'bold 32px system-ui, sans-serif'; ctx.fillText('RS CIPTO MANGUNKUSUMO', 22, 56);
     ctx.fillStyle = '#2d557d'; ctx.font = 'bold 21px monospace'; ctx.fillText('IGD · RUANG RESUSITASI OBSTETRI', 22, 85);
     const tex = new THREE.CanvasTexture(cv);
@@ -481,128 +653,132 @@
     return tex;
   }
 
-  /* ---------- Higher-Fidelity Standing Chibi-Anime Staff Builder ---------- */
+  /* ---------- Nendoroid-Grade Standing Chibi-Anime Staff Builder (~2.3 Heads Tall!) ---------- */
   function buildStaffChibi(THREE, cfg) {
     const root = new THREE.Group();
-    const skinM  = toonMat(THREE, cfg.skin || 0xe5b18c);
-    const topM   = toonMat(THREE, cfg.topColor);
-    const trimM  = toonMat(THREE, cfg.trimColor || 0x263240);
-    const pantM  = toonMat(THREE, cfg.pantColor || cfg.topColor);
-    const gloveM = toonMat(THREE, cfg.gloveColor || 0x4ca8e0);
-    const hairM  = toonMat(THREE, cfg.hairColor || 0x201818);
-    const shoeTopM  = toonMat(THREE, cfg.shoeColor || 0x3a4656);
-    const shoeSoleM = toonMat(THREE, 0xeef3f8);
+    const skinM     = toonMat(THREE, cfg.skin || 0xf2ceb4);
+    const topM      = cfg.scrubTex ? toonMat(THREE, 0xffffff, { map: cfg.scrubTex }) : toonMat(THREE, cfg.topColor);
+    const sleeveM   = toonMat(THREE, cfg.topColor);
+    const pantM     = toonMat(THREE, cfg.pantColor || cfg.topColor);
+    const gloveM    = toonMat(THREE, cfg.gloveColor || 0x52b4eb);
+    const hairM     = toonMat(THREE, cfg.hairColor || 0x2a201e);
+    const shoeTopM  = toonMat(THREE, cfg.shoeColor || 0x3b4452);
+    const shoeSoleM = toonMat(THREE, 0xf2f6fa);
 
-    // Articulated Legs with Knees & Two-Tone Sneakers (grounded cleanly at y = 0)
+    // 1. Plump Cute Nendoroid Chibi Legs & Crocs/Sneakers (grounded cleanly at y = 0, total leg height = 0.34m!)
     const legs = [-1, 1].map(sd => {
       const hip = new THREE.Group();
-      hip.position.set(sd * 0.088, 0.44, 0);
+      hip.position.set(sd * 0.088, 0.35, 0);
       root.add(hip);
-      // Thigh
-      addMesh(THREE, hip, new THREE.CapsuleGeometry(0.062, 0.14, 6, 12), pantM, 0, -0.10, 0);
-      // Knee & Shin
+      addMesh(THREE, hip, new THREE.CapsuleGeometry(0.068, 0.11, 8, 14), pantM, 0, -0.09, 0);
       const kn = new THREE.Group();
-      kn.position.set(0, -0.20, 0);
+      kn.position.set(0, -0.16, 0);
       hip.add(kn);
-      addMesh(THREE, kn, new THREE.CapsuleGeometry(0.054, 0.13, 6, 12), pantM, 0, -0.09, 0);
-      // Two-tone sneaker (upper + crisp white midsole!)
+      const shin = addMesh(THREE, kn, new THREE.CapsuleGeometry(0.062, 0.09, 8, 14), pantM, 0, -0.065, 0);
+      addOutline(THREE, shin, 1.05, 0x231b24);
+      // Cute rounded Nendoroid sneaker / medical Croc with white midsole!
       const shoe = new THREE.Group();
-      shoe.position.set(0, -0.21, 0.032);
+      shoe.position.set(0, -0.155, 0.032);
       kn.add(shoe);
-      const upper = addMesh(THREE, shoe, new THREE.SphereGeometry(0.066, 14, 10), shoeTopM, 0, 0.014, 0);
-      upper.scale.set(0.96, 0.62, 1.48);
-      const sole = addMesh(THREE, shoe, new THREE.BoxGeometry(0.115, 0.026, 0.19), shoeSoleM, 0, -0.016, 0.004);
-      addOutline(THREE, upper, 1.05, 0x111722);
+      const upper = addMesh(THREE, shoe, new THREE.SphereGeometry(0.072, 16, 12), shoeTopM, 0, 0.015, 0);
+      upper.scale.set(0.98, 0.65, 1.42);
+      addOutline(THREE, upper, 1.06, 0x231b24);
+      addMesh(THREE, shoe, new THREE.BoxGeometry(0.122, 0.026, 0.195), shoeSoleM, 0, -0.016, 0.004);
       return { hip, kn, sd };
     });
 
-    // Sculpted Torso with Scrub V-Neck, Chest Pocket, Pen & ID Badge!
+    // 2. Cute Plump Chibi Torso (0.37m tall — gives true Nendoroid 2.3-head proportions!)
     const torso = new THREE.Group();
-    torso.position.set(0, 0.44, 0);
+    torso.position.set(0, 0.35, 0);
     root.add(torso);
 
-    // Tapered scrub tunic body + subtle waist flare
-    const tunic = addMesh(THREE, torso, new THREE.CylinderGeometry(0.138, 0.172, 0.40, 20), topM, 0, 0.20, 0);
-    tunic.scale.set(1.06, 1.0, 0.86);
-    addOutline(THREE, tunic, 1.035, 0x151e2c);
-    // Rounded shoulder yoke
-    addMesh(THREE, torso, new THREE.SphereGeometry(0.148, 16, 12), topM, 0, 0.37, 0).scale.set(1.16, 0.50, 0.84);
-    // Crisp V-neck collar cutout (showing skin/undershirt)
-    const vNeck = addMesh(THREE, torso, new THREE.ConeGeometry(0.055, 0.095, 3), cfg.coat ? toonMat(THREE, 0xd4e8fa) : skinM, 0, 0.365, 0.118, false);
-    vNeck.rotation.set(Math.PI, Math.PI, 0);
-    // Scrub chest pocket + clipped pen + hospital ID badge
-    if (!cfg.coat) {
-      addMesh(THREE, torso, new THREE.BoxGeometry(0.068, 0.072, 0.014), trimM, 0.075, 0.27, 0.132, false);
-      addMesh(THREE, torso, new THREE.CylinderGeometry(0.006, 0.006, 0.06, 6), stdMat(THREE, 0xf2c063, 0.3, 0.6), 0.092, 0.305, 0.140, false);
-      // White ID badge with red RSCM accent stripe
-      addMesh(THREE, torso, new THREE.BoxGeometry(0.044, 0.056, 0.008), toonMat(THREE, 0xf5f8fc), -0.072, 0.25, 0.135, false);
-      addMesh(THREE, torso, new THREE.BoxGeometry(0.044, 0.014, 0.010), toonMat(THREE, 0xc9303e), -0.072, 0.270, 0.136, false);
+    const tunic = addMesh(THREE, torso, new THREE.CylinderGeometry(0.142, 0.188, 0.37, 24), topM, 0, 0.19, 0);
+    tunic.rotation.y = Math.PI; // Align canvas u=0.5 directly toward +Z!
+    tunic.scale.set(1.06, 1.0, 0.88);
+    addOutline(THREE, tunic, 1.04, 0x231b24);
+    addMesh(THREE, torso, new THREE.SphereGeometry(0.152, 18, 12), sleeveM, 0, 0.35, 0).scale.set(1.14, 0.44, 0.85);
+
+    // Optional Lanyard & ID Badge
+    if (cfg.lanyard) {
+      addMesh(THREE, torso, new THREE.BoxGeometry(0.052, 0.066, 0.012), toonMat(THREE, 0xf6f9fc), 0, 0.16, 0.162, false);
+      addMesh(THREE, torso, new THREE.BoxGeometry(0.052, 0.016, 0.014), toonMat(THREE, 0x38bdf8), 0, 0.185, 0.164, false);
     }
 
-    // Tailored White Doctor Coat (Konsulen Obsgyn)
+    // Tailored White Doctor Coat (Konsulen Obsgyn — inspired by Image 1 top-center!)
     if (cfg.coat) {
-      const coatM = toonMat(THREE, 0xf4f8fd);
-      const coatShell = addMesh(THREE, torso, new THREE.CylinderGeometry(0.156, 0.215, 0.52, 20, 1, true, -Math.PI * 0.82, Math.PI * 1.64), coatM, 0, 0.13, -0.005);
-      coatShell.scale.set(1.06, 1.0, 0.88);
+      const coatM = toonMat(THREE, 0xf6f9fd);
+      const coatShell = addMesh(THREE, torso, new THREE.CylinderGeometry(0.160, 0.228, 0.48, 24, 1, true, -Math.PI * 0.80, Math.PI * 1.60), coatM, 0, 0.12, -0.006);
+      coatShell.scale.set(1.06, 1.0, 0.90);
+      addOutline(THREE, coatShell, 1.03, 0x231b24);
       for (const sd of [-1, 1]) {
-        const lap = addMesh(THREE, torso, new THREE.BoxGeometry(0.062, 0.20, 0.026), coatM, sd * 0.072, 0.29, 0.125);
+        const lap = addMesh(THREE, torso, new THREE.BoxGeometry(0.064, 0.19, 0.026), coatM, sd * 0.075, 0.28, 0.132);
         lap.rotation.z = sd * 0.22;
-        addMesh(THREE, torso, new THREE.BoxGeometry(0.064, 0.072, 0.018), toonMat(THREE, 0xdce6f2), sd * 0.10, 0.06, 0.145, false);
+        addMesh(THREE, torso, new THREE.BoxGeometry(0.068, 0.074, 0.018), toonMat(THREE, 0xdbe5f2), sd * 0.105, 0.06, 0.155, false);
       }
-      // Subtle neck tie
-      addMesh(THREE, torso, new THREE.BoxGeometry(0.026, 0.14, 0.012), toonMat(THREE, 0x264b78), 0, 0.26, 0.128, false);
+      addMesh(THREE, torso, new THREE.BoxGeometry(0.028, 0.13, 0.012), toonMat(THREE, 0x264b78), 0, 0.26, 0.138, false);
     }
 
-    // Realistic Dual-Tube Stethoscope (Dokter Jaga & Konsulen Obsgyn!)
+    // Realistic Curved Stethoscope
     if (cfg.steth) {
-      const stM = stdMat(THREE, 0x181f2a, 0.35, 0.35);
-      const chromeM = stdMat(THREE, 0xd8e6f4, 0.18, 0.85);
-      const loop = addMesh(THREE, torso, new THREE.TorusGeometry(0.118, 0.015, 8, 26, Math.PI * 1.32), stM, 0, 0.385, 0.025);
+      const stM = stdMat(THREE, 0x202733, 0.35, 0.35);
+      const chromeM = stdMat(THREE, 0xdce8f5, 0.18, 0.85);
+      const loop = addMesh(THREE, torso, new THREE.TorusGeometry(0.125, 0.016, 8, 28, Math.PI * 1.32), stM, 0, 0.365, 0.028);
       loop.rotation.set(Math.PI * 0.42, 0, Math.PI * 0.84);
-      // Hanging chest tube + stainless diaphragm bell
       const hangCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.08, 0.34, 0.115),
-        new THREE.Vector3(-0.04, 0.24, 0.145),
-        new THREE.Vector3(0.045, 0.21, 0.145)
+        new THREE.Vector3(-0.085, 0.33, 0.12),
+        new THREE.Vector3(-0.045, 0.23, 0.155),
+        new THREE.Vector3(0.048, 0.20, 0.155)
       ]);
-      addMesh(THREE, torso, new THREE.TubeGeometry(hangCurve, 12, 0.011, 6, false), stM, 0, 0, 0, false);
-      addMesh(THREE, torso, new THREE.CylinderGeometry(0.028, 0.028, 0.014, 16), chromeM, 0.055, 0.21, 0.148).rotation.x = Math.PI / 2;
-      addMesh(THREE, torso, new THREE.CylinderGeometry(0.016, 0.016, 0.016, 12), stM, 0.055, 0.21, 0.150, false).rotation.x = Math.PI / 2;
+      addMesh(THREE, torso, new THREE.TubeGeometry(hangCurve, 12, 0.012, 6, false), stM, 0, 0, 0, false);
+      addMesh(THREE, torso, new THREE.CylinderGeometry(0.030, 0.030, 0.014, 16), chromeM, 0.058, 0.20, 0.158).rotation.x = Math.PI / 2;
+      addMesh(THREE, torso, new THREE.CylinderGeometry(0.017, 0.017, 0.016, 12), stM, 0.058, 0.20, 0.160, false).rotation.x = Math.PI / 2;
     }
 
-    // Articulated Arms + Detailed 5-Finger Gloved Hands!
+    // 3. Plump Chibi Articulated Arms & 5-Finger Gloved Hands
     const arms = [-1, 1].map(sd => {
       const sh = new THREE.Group();
-      sh.position.set(sd * 0.188, 0.35, 0);
+      sh.position.set(sd * 0.195, 0.33, 0);
       torso.add(sh);
-      const slMat = cfg.coat ? toonMat(THREE, 0xf4f8fd) : topM;
-      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.060, 0.08, 6, 12), slMat, 0, -0.055, 0);
-      addMesh(THREE, sh, new THREE.CylinderGeometry(0.058, 0.062, 0.02, 12), trimM, 0, -0.11, 0);
-      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.044, 0.12, 6, 12), cfg.coat ? slMat : skinM, 0, -0.15, 0);
+      const slMat = cfg.coat ? toonMat(THREE, 0xf6f9fd) : sleeveM;
+      const slv = addMesh(THREE, sh, new THREE.CapsuleGeometry(0.064, 0.075, 8, 12), slMat, 0, -0.05, 0);
+      addOutline(THREE, slv, 1.05, 0x231b24);
+      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.046, 0.095, 6, 12), cfg.coat ? slMat : skinM, 0, -0.125, 0);
       const el = new THREE.Group();
-      el.position.set(0, -0.22, 0);
+      el.position.set(0, -0.185, 0);
       sh.add(el);
-      addMesh(THREE, el, new THREE.CapsuleGeometry(0.040, 0.12, 6, 12), cfg.coat ? slMat : skinM, 0, -0.07, 0);
+      addMesh(THREE, el, new THREE.CapsuleGeometry(0.042, 0.095, 6, 12), cfg.coat ? slMat : skinM, 0, -0.055, 0);
       const hand = buildChibiHand(THREE, gloveM, sd);
-      hand.position.set(0, -0.155, 0.008);
+      hand.position.set(0, -0.125, 0.008);
       el.add(hand);
       return { sh, el, hand, sd };
     });
 
-    // Neck & Higher-Fidelity Sculpted Chibi-Anime Head (with Ears & Jaw Contour!)
+    // Optional Cute Clipboard in Left Hand (Dokter Jaga / Perawat — like Image 2 & 3!)
+    if (cfg.clipboard) {
+      const cb = new THREE.Group();
+      addMesh(THREE, cb, new THREE.BoxGeometry(0.14, 0.19, 0.014), toonMat(THREE, 0x9c6e46), 0, 0, 0, false);
+      addMesh(THREE, cb, new THREE.BoxGeometry(0.115, 0.155, 0.016), toonMat(THREE, 0xf8fafc), 0, -0.008, 0.002, false);
+      addMesh(THREE, cb, new THREE.BoxGeometry(0.055, 0.024, 0.022), stdMat(THREE, 0xb8c8d8, 0.3, 0.7), 0, 0.082, 0.005, false);
+      cb.position.set(0.02, -0.04, 0.055);
+      cb.rotation.set(-0.35, 0.25, 0.15);
+      arms[0].hand.add(cb);
+    }
+
+    // 4. BIG Expressive Nendoroid Plump-Cheek Head (r = 0.278m!)
     const neck = new THREE.Group();
-    neck.position.set(0, 0.40, 0);
+    neck.position.set(0, 0.37, 0);
     torso.add(neck);
-    addMesh(THREE, neck, new THREE.CylinderGeometry(0.056, 0.066, 0.08, 12), skinM, 0, 0.03, 0);
+    addMesh(THREE, neck, new THREE.CylinderGeometry(0.056, 0.068, 0.065, 12), skinM, 0, 0.025, 0);
 
     const head = new THREE.Group();
-    head.position.set(0, 0.235, 0);
+    head.position.set(0, 0.285, 0);
     neck.add(head);
 
     const face = createAnimeFace(THREE, {
-      skin: cfg.skinHex || '#e5b18c',
-      eyeColor: cfg.eyeColor || '#321f16',
-      eyeHi: cfg.eyeHi || '#68432e',
+      skin: cfg.skinHex || '#f2ceb4',
+      eyeColor: cfg.eyeColor || '#452618',
+      eyeMid: cfg.eyeMid || '#824b2e',
+      eyeGlow: cfg.eyeGlow || '#d4955e',
       mask: cfg.mask,
       maskColor: cfg.maskColor,
       stubble: cfg.stubble,
@@ -611,107 +787,144 @@
       maleStyle: cfg.maleStyle,
       initMood: cfg.initMood || 'focused'
     });
-    const headGeo = new THREE.SphereGeometry(0.225, 32, 24);
+    const headGeo = createNendoroidHeadGeo(THREE, 0.278);
     const headMesh = addMesh(THREE, head, headGeo, toonMat(THREE, 0xffffff, { map: face.tex }));
-    headMesh.rotation.y = -Math.PI / 2;
-    headMesh.scale.set(1.02, 1.04, 0.96);
-    addOutline(THREE, headMesh, 1.036, 0x152033);
+    headMesh.rotation.y = Math.PI; // LatheGeometry u=0.5 aligns cleanly to +Z!
+    headMesh.scale.set(1.04, 1.0, 0.96);
+    addOutline(THREE, headMesh, 1.035, 0x231b24);
 
-    // Cute sculpted chibi ears (when not covered by hijab)
+    // Cute Nendoroid Ears with warm inner-ear tint (unless covered by hijab)
     if (!cfg.hijab) {
       for (const sd of [-1, 1]) {
-        const ear = addMesh(THREE, head, new THREE.SphereGeometry(0.044, 12, 10), skinM, sd * 0.225, -0.02, -0.01);
-        ear.scale.set(0.58, 1.0, 0.78);
+        const ear = addMesh(THREE, head, new THREE.SphereGeometry(0.054, 14, 12), skinM, sd * 0.282, -0.032, -0.01);
+        ear.scale.set(0.55, 1.02, 0.78);
+        addOutline(THREE, ear, 1.06, 0x231b24);
       }
     }
 
-    // Headgear / Layered Anime Hair
+    // Crisp 3D Curved Pleated Surgical Mask (sits cleanly outside plump cheeks, never clips!)
+    if (cfg.mask) {
+      const mCol = cfg.maskColor ? new THREE.Color(cfg.maskColor) : new THREE.Color(0xe6fafb);
+      const maskM = toonMat(THREE, mCol, { side: THREE.DoubleSide });
+      const pleatM = toonMat(THREE, mCol.clone().multiplyScalar(0.84));
+      const mGrp = new THREE.Group();
+      mGrp.position.set(0, -0.092, 0.008);
+      head.add(mGrp);
+      // Curved 3D shield hugging nose-bridge to chin
+      const shield = addMesh(THREE, mGrp, new THREE.CylinderGeometry(0.288, 0.258, 0.145, 22, 1, true, -0.62, 1.24), maskM, 0, 0, 0, false);
+      shield.scale.set(1.04, 1, 0.99);
+      addOutline(THREE, shield, 1.018, 0x3b6e75);
+      // 3 crisp horizontal surgical pleats
+      for (const py of [-0.036, 0, 0.036]) {
+        addMesh(THREE, mGrp, new THREE.CylinderGeometry(0.292, 0.292, 0.009, 18, 1, true, -0.54, 1.08), pleatM, 0, py, 0, false);
+      }
+    }
+
+    // 5. High-Detail Headgear & Sculpted Tapered Anime Hair
     if (cfg.hijab) {
-      const hijM = toonMat(THREE, cfg.hijabColor || 0x2ba89f);
-      const hijD = toonMat(THREE, 0x1f827c);
-      // Inner under-cap (ciput) framing forehead cleanly
-      const ciput = addMesh(THREE, head, new THREE.SphereGeometry(0.232, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hijD, 0, 0.02, -0.01);
-      // Outer smooth layered hijab hood
-      const wrap = addMesh(THREE, head, new THREE.SphereGeometry(0.245, 28, 20), hijM, 0, 0.015, -0.032);
-      wrap.scale.set(1.06, 1.06, 1.02);
-      addOutline(THREE, wrap, 1.035, 0x103538);
-      // Chin/neck wrap & layered chest shawl folds (matching 2D Bidan!)
-      addMesh(THREE, head, new THREE.TorusGeometry(0.185, 0.045, 10, 24), hijM, 0, -0.14, 0.015).rotation.x = Math.PI * 0.45;
-      const shawl = addMesh(THREE, head, new THREE.CylinderGeometry(0.18, 0.255, 0.19, 20), hijM, 0, -0.23, 0.01);
-      shawl.scale.set(1.02, 1.0, 0.94);
-      addOutline(THREE, shawl, 1.03, 0x103538);
+      const hijM = toonMat(THREE, cfg.hijabColor || 0x2ea89f);
+      const hijD = toonMat(THREE, 0x217f78);
+      // Smooth plump-cheek hijab hood positioned cleanly behind forehead so brows & anime eyes shine!
+      const wrap = addMesh(THREE, head, new THREE.SphereGeometry(0.306, 28, 22), hijM, 0, 0.025, -0.056);
+      wrap.scale.set(1.05, 1.04, 1.00);
+      addOutline(THREE, wrap, 1.032, 0x16383b);
+      const trim = addMesh(THREE, head, new THREE.TorusGeometry(0.258, 0.030, 10, 28), hijD, 0, 0.015, 0.042);
+      trim.rotation.x = -0.18;
+      // Soft draped hijab folds over neck & chest
+      addMesh(THREE, head, new THREE.TorusGeometry(0.215, 0.052, 10, 24), hijM, 0, -0.20, 0.012).rotation.x = Math.PI * 0.45;
+      const shawl = addMesh(THREE, head, new THREE.CylinderGeometry(0.21, 0.29, 0.21, 22), hijM, 0, -0.295, 0.012);
+      shawl.scale.set(1.02, 1.0, 0.92);
+      addOutline(THREE, shawl, 1.032, 0x16383b);
     } else if (cfg.scrubCap) {
-      // Dokter Jaga: Textured dark-grey EM scrub cap + front cuff band + sideburn tufts + back knot!
-      const capM = toonMat(THREE, 0x455364);
-      const capBandM = toonMat(THREE, 0x354252);
-      const cap = addMesh(THREE, head, new THREE.SphereGeometry(0.242, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.54), capM, 0, 0.055, -0.01);
-      cap.scale.set(1.02, 0.96, 1.02);
-      addOutline(THREE, cap, 1.035, 0x121924);
-      // Folded sweatband cuff
-      const band = addMesh(THREE, head, new THREE.CylinderGeometry(0.236, 0.238, 0.058, 26), capBandM, 0, 0.075, -0.01);
-      addOutline(THREE, band, 1.03, 0x121924);
-      // Little dark hair sideburns & back hair peeking cleanly under the scrub cap (matches 2D Alrein sprite!)
-      const backH = addMesh(THREE, head, new THREE.SphereGeometry(0.228, 20, 14), hairM, 0, -0.02, -0.055);
-      backH.scale.set(1.0, 0.92, 0.92);
+      // Dokter Jaga: Custom Patterned "EMERGENCY" Scrub Cap tilted neatly ABOVE his thick arched eyebrows!
+      const capTex = createEmergencyCapTex(THREE);
+      const capMat = toonMat(THREE, 0xffffff, { map: capTex });
+      const capGrp = new THREE.Group();
+      capGrp.position.set(0, 0.058, -0.012);
+      capGrp.rotation.x = -0.16; // Tilt cap gently back off eyebrows so full brows + glasses + eyes shine!
+      head.add(capGrp);
+      const cap = addMesh(THREE, capGrp, new THREE.SphereGeometry(0.295, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.46), capMat, 0, 0, 0);
+      cap.rotation.y = -Math.PI / 2; // Align "EMERGENCY" text (u=0.5) dead-center forward!
+      cap.scale.set(1.04, 0.98, 1.00);
+      addOutline(THREE, cap, 1.030, 0x181e28);
+      // Dark sideburn & back hair peeking neatly under cap
+      const backH = addMesh(THREE, head, new THREE.SphereGeometry(0.282, 22, 16), hairM, 0, -0.02, -0.062);
+      backH.scale.set(1.01, 0.90, 0.92);
       for (const sd of [-1, 1]) {
-        const sb = addMesh(THREE, head, new THREE.CapsuleGeometry(0.026, 0.075, 6, 8), hairM, sd * 0.205, -0.01, 0.055);
-        sb.rotation.z = sd * 0.08;
+        const sb = addMesh(THREE, head, createHairLockGeo(THREE, 0.14, 0.032, sd * 0.02), hairM, sd * 0.258, 0.08, 0.062);
+        addOutline(THREE, sb, 1.045, 0x18151a);
       }
-      // Subtle cap tie knot at back
-      addMesh(THREE, head, new THREE.SphereGeometry(0.036, 10, 8), capBandM, 0, 0.03, -0.25);
+      addMesh(THREE, head, new THREE.SphereGeometry(0.042, 10, 8), toonMat(THREE, 0x2b323e), 0, 0.02, -0.305);
     } else {
-      // Sculpted layered anime hair (Perawat or Konsulen Obsgyn)
-      const backHair = addMesh(THREE, head, new THREE.SphereGeometry(0.242, 26, 18), hairM, 0, 0.035, -0.045);
-      backHair.scale.set(1.04, 1.04, 0.98);
-      addOutline(THREE, backHair, 1.035, 0x121822);
-      // Curved side hair locks
+      // Sculpted Multi-Strand Anime Hair (Perawat with side bun like Image 3, or Konsulen with anime spikes like Image 1!)
+      const backHair = addMesh(THREE, head, new THREE.SphereGeometry(0.296, 28, 20), hairM, 0, 0.035, -0.052);
+      backHair.scale.set(1.05, 1.02, 0.98);
+      addOutline(THREE, backHair, 1.032, 0x1d161b);
+
+      // Sweeping curved tapered anime front bangs parted cleanly above the eyes!
+      const bangSpecs = [[-0.155, 0.20], [-0.085, 0.165], [0.01, 0.15], [0.095, 0.165], [0.158, 0.20]];
+      bangSpecs.forEach(([bx, len]) => {
+        const lock = addMesh(THREE, head, createHairLockGeo(THREE, len, 0.045, bx * 0.28), hairM, bx, 0.245, 0.175 - Math.abs(bx) * 0.45);
+        lock.rotation.x = -0.24;
+        addOutline(THREE, lock, 1.042, 0x1d161b);
+      });
+
+      // Side hair framing the plump cheeks
       for (const sd of [-1, 1]) {
-        const sl = addMesh(THREE, head, new THREE.CapsuleGeometry(0.052, 0.13, 6, 12), hairM, sd * 0.20, -0.03, 0.035);
-        sl.rotation.z = sd * 0.16;
+        const sl = addMesh(THREE, head, createHairLockGeo(THREE, 0.25, 0.050, sd * 0.05), hairM, sd * 0.248, 0.125, 0.032);
+        addOutline(THREE, sl, 1.04, 0x1d161b);
       }
-      // Sculpted swept front bangs
-      const bangSpecs = cfg.maleStyle
-        ? [[-0.10, 0.155, 0.28], [-0.02, 0.17, 0.08], [0.08, 0.16, -0.24]]
-        : [[-0.11, 0.15, 0.34], [-0.03, 0.165, 0.15], [0.06, 0.16, -0.18], [0.13, 0.14, -0.35]];
-      for (const [bx, by, rot] of bangSpecs) {
-        const bg = addMesh(THREE, head, new THREE.SphereGeometry(0.078, 14, 10), hairM, bx, by, 0.152);
-        bg.scale.set(0.92, 0.56, 0.65);
-        bg.rotation.z = rot;
+
+      if (cfg.sideBun) {
+        const bun = addMesh(THREE, head, new THREE.SphereGeometry(0.118, 18, 14), hairM, -0.24, -0.06, -0.21);
+        addOutline(THREE, bun, 1.04, 0x1d161b);
+        addMesh(THREE, head, new THREE.TorusGeometry(0.082, 0.016, 8, 16), toonMat(THREE, 0x58bef5), -0.19, -0.06, -0.17).rotation.y = 0.7;
       }
-      if (cfg.bun) {
-        const bun = addMesh(THREE, head, new THREE.SphereGeometry(0.102, 16, 12), hairM, 0, 0.06, -0.255);
-        addOutline(THREE, bun, 1.04, 0x111722);
-        addMesh(THREE, head, new THREE.TorusGeometry(0.072, 0.014, 8, 16), toonMat(THREE, 0x4ca8e0), 0, 0.06, -0.20);
+      if (cfg.spikyTop) {
+        for (const [sx, sy, rot] of [[-0.10, 0.28, 0.4], [0.02, 0.30, -0.15], [0.12, 0.27, -0.45]]) {
+          const tuft = addMesh(THREE, head, createHairLockGeo(THREE, 0.16, 0.042, rot * 0.1), hairM, sx, sy, 0.04);
+          tuft.rotation.set(0.5, 0, Math.PI + rot);
+        }
       }
     }
 
-    // Crisp Rectangular Eyeglasses with Ear-Stems (matching 2D Dokter Jaga & Konsulen!)
+    // 6. Signature Sleek Rounded-Rectangle Glasses with Ear-Stems (matching Image 2 dr. Alrein!)
     if (cfg.glasses) {
-      const frM = stdMat(THREE, 0x141a24, 0.28, 0.65);
-      const lensM = new THREE.MeshStandardMaterial({ color: 0xcceeff, transparent: true, opacity: 0.26, roughness: 0.08 });
+      const frM = stdMat(THREE, 0x1c2028, 0.22, 0.55);
+      const lensM = new THREE.MeshStandardMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0.16, roughness: 0.06 });
       const gGrp = new THREE.Group();
-      gGrp.position.set(0, -0.002, 0.214);
+      gGrp.position.set(0, 0.014, 0.276);
       head.add(gGrp);
+
+      // Build crisp rounded-rectangular frame via Shape + hole!
+      const makeRectRim = (w, h, r, t) => {
+        const rr = (s, hw, hh, rad) => {
+          s.moveTo(-hw + rad, -hh);
+          s.lineTo(hw - rad, -hh); s.quadraticCurveTo(hw, -hh, hw, -hh + rad);
+          s.lineTo(hw, hh - rad);  s.quadraticCurveTo(hw, hh, hw - rad, hh);
+          s.lineTo(-hw + rad, hh); s.quadraticCurveTo(-hw, hh, -hw, hh - rad);
+          s.lineTo(-hw, -hh + rad);s.quadraticCurveTo(-hw, -hh, -hw + rad, -hh);
+        };
+        const outer = new THREE.Shape(); rr(outer, w, h, r);
+        const hole = new THREE.Path();   rr(hole, w - t, h - t, Math.max(0.004, r - t * 0.7));
+        outer.holes.push(hole);
+        return new THREE.ExtrudeGeometry(outer, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+      };
+      const rimGeo = makeRectRim(0.082, 0.062, 0.022, 0.013);
       for (const sd of [-1, 1]) {
-        // Rectangular rounded frame built cleanly from scaled torus + corner accent
-        const rx = sd * 0.074;
-        addMesh(THREE, gGrp, new THREE.BoxGeometry(0.106, 0.011, 0.012), frM, rx, 0.036, 0, false);
-        addMesh(THREE, gGrp, new THREE.BoxGeometry(0.106, 0.010, 0.012), frM, rx, -0.034, 0, false);
-        addMesh(THREE, gGrp, new THREE.BoxGeometry(0.011, 0.078, 0.012), frM, rx - 0.050, 0.001, 0, false);
-        addMesh(THREE, gGrp, new THREE.BoxGeometry(0.011, 0.078, 0.012), frM, rx + 0.050, 0.001, 0, false);
-        addMesh(THREE, gGrp, new THREE.PlaneGeometry(0.092, 0.062), lensM, rx, 0.001, 0.002, false);
-        // Temple arm extending back to ear!
-        addMesh(THREE, gGrp, new THREE.BoxGeometry(0.010, 0.010, 0.21), frM, sd * 0.132, 0.016, -0.105, false);
+        const rx = sd * 0.094;
+        addMesh(THREE, gGrp, rimGeo, frM, rx, 0, -0.007, false);
+        addMesh(THREE, gGrp, new THREE.PlaneGeometry(0.132, 0.094), lensM, rx, 0, 0.001, false);
+        // Temple arm extending cleanly back to ear!
+        addMesh(THREE, gGrp, new THREE.BoxGeometry(0.011, 0.012, 0.26), frM, sd * 0.174, 0.018, -0.132, false);
       }
-      // Nose bridge
-      addMesh(THREE, gGrp, new THREE.BoxGeometry(0.044, 0.011, 0.012), frM, 0, 0.012, 0.004, false);
+      addMesh(THREE, gGrp, new THREE.BoxGeometry(0.042, 0.014, 0.014), frM, 0, 0.016, 0, false);
     }
 
-    // Optional 3D Bivalve Speculum held in Dokter Jaga's hand during Lithotomy Inspekulo!
+    // 3D Bivalve Speculum for Lithotomy mode
     const specTool = new THREE.Group();
     specTool.visible = false;
     const specChrome = stdMat(THREE, 0xd8e6f4, 0.16, 0.88);
-    // Upper & lower bivalve blades + handle
     addMesh(THREE, specTool, new THREE.BoxGeometry(0.042, 0.014, 0.16), specChrome, 0, 0.028, -0.07, false).rotation.x = 0.15;
     addMesh(THREE, specTool, new THREE.BoxGeometry(0.042, 0.014, 0.16), specChrome, 0, -0.022, -0.07, false).rotation.x = -0.12;
     addMesh(THREE, specTool, new THREE.BoxGeometry(0.022, 0.11, 0.018), specChrome, 0, -0.07, 0.01, false);
@@ -721,150 +934,150 @@
     return { root, torso, neck, head, arms, legs, face, specTool };
   }
 
-  /* ---------- Higher-Fidelity Chibi-Anime Obstetric Patient (With Lithotomy Rig!) ---------- */
+  /* ---------- Nendoroid-Grade Chibi-Anime Obstetric Patient ---------- */
   function buildPatientChibi(THREE) {
     const P = new THREE.Group();
-    const skinMat  = toonMat(THREE, 0xe8b694);
-    const gownMat  = toonMat(THREE, 0x8cc9f0);
+    const skinMat  = toonMat(THREE, 0xf3cfb4);
+    const gownMat  = toonMat(THREE, 0x90ccf2);
     const gownTrim = toonMat(THREE, 0x5ea6d8);
-    const hairMat  = toonMat(THREE, 0x4e2f20);
-    const hairHi   = toonMat(THREE, 0x6b432f);
-    const sockMat  = toonMat(THREE, 0xeef4fa);
+    const hairMat  = toonMat(THREE, 0x593626);
+    const hairHi   = toonMat(THREE, 0x8a583e);
+    const sockMat  = toonMat(THREE, 0xf2f7fc);
 
     const torso = new THREE.Group();
     torso.position.set(-0.22, 0.16, 0);
     P.add(torso);
 
-    const chest = addMesh(THREE, torso, new THREE.CapsuleGeometry(0.162, 0.34, 10, 18), gownMat, -0.14, 0.03, 0);
+    const chest = addMesh(THREE, torso, new THREE.CapsuleGeometry(0.165, 0.34, 10, 18), gownMat, -0.14, 0.03, 0);
     chest.rotation.z = Math.PI / 2;
     chest.scale.set(0.86, 1, 1.24);
-    const fundusDome = addMesh(THREE, torso, new THREE.SphereGeometry(0.188, 24, 18), gownMat, 0.12, 0.085, 0);
-    fundusDome.scale.set(1.16, 0.78, 1.08);
-    const collar = addMesh(THREE, torso, new THREE.TorusGeometry(0.122, 0.016, 8, 24), gownTrim, -0.35, 0.06, 0);
+    addOutline(THREE, chest, 1.032, 0x231b24);
+    const fundusDome = addMesh(THREE, torso, new THREE.SphereGeometry(0.175, 24, 18), gownMat, 0.12, 0.062, 0);
+    fundusDome.scale.set(1.12, 0.62, 1.02);
+    const collar = addMesh(THREE, torso, new THREE.TorusGeometry(0.126, 0.016, 8, 24), gownTrim, -0.35, 0.06, 0);
     collar.rotation.y = Math.PI / 2;
 
     const neck = new THREE.Group();
     neck.position.set(-0.37, 0.07, 0);
     torso.add(neck);
-    addMesh(THREE, neck, new THREE.CylinderGeometry(0.056, 0.064, 0.10, 14), skinMat, -0.04, 0.01, 0).rotation.z = Math.PI / 2;
+    addMesh(THREE, neck, new THREE.CylinderGeometry(0.056, 0.064, 0.09, 14), skinMat, -0.035, 0.01, 0).rotation.z = Math.PI / 2;
 
     const headPivot = new THREE.Group();
-    headPivot.position.set(-0.22, 0.13, 0);
-    headPivot.rotation.set(-0.62, Math.PI * 0.42, 0, 'YXZ');
+    headPivot.position.set(-0.25, 0.16, 0);
+    headPivot.rotation.set(-0.56, Math.PI * 0.42, 0, 'YXZ');
     neck.add(headPivot);
 
     const face = createAnimeFace(THREE, {
-      skin: '#e8b694',
-      eyeColor: '#5c3322',
-      eyeHi: '#a46444',
-      browColor: '#3a2218',
+      skin: '#f3cfb4',
+      eyeColor: '#5c311f',
+      eyeMid: '#9a5a38',
+      eyeGlow: '#e5a76e',
+      browColor: '#3f2318',
       initMood: 'anxious'
     });
-    const headMesh = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.228, 32, 24), toonMat(THREE, 0xffffff, { map: face.tex }));
-    headMesh.rotation.y = -Math.PI / 2;
-    headMesh.scale.set(1.0, 1.05, 0.96);
-    addOutline(THREE, headMesh, 1.038, 0x1a2233);
+    const headGeo = createNendoroidHeadGeo(THREE, 0.272);
+    const headMesh = addMesh(THREE, headPivot, headGeo, toonMat(THREE, 0xffffff, { map: face.tex }));
+    headMesh.rotation.y = Math.PI;
+    headMesh.scale.set(1.04, 1.0, 0.96);
+    addOutline(THREE, headMesh, 1.035, 0x231b24);
 
-    // Cute ears
     for (const sd of [-1, 1]) {
-      const ear = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.042, 12, 10), skinMat, sd * 0.222, -0.02, -0.01);
+      const ear = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.050, 12, 10), skinMat, sd * 0.274, -0.03, -0.01);
       ear.scale.set(0.55, 1.0, 0.78);
+      addOutline(THREE, ear, 1.06, 0x231b24);
     }
 
-    // Layered multi-strand chestnut bob hair (closer to 2D patient sprite!)
-    const hairBack = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.248, 26, 18), hairMat, 0, 0.03, -0.055);
-    hairBack.scale.set(1.07, 1.04, 0.95);
-    addOutline(THREE, hairBack, 1.032, 0x1d110e);
-    // Glossy anime hair highlight arc
-    const hiArc = addMesh(THREE, headPivot, new THREE.TorusGeometry(0.18, 0.016, 6, 20, Math.PI * 0.65), hairHi, 0, 0.14, 0.04, false);
-    hiArc.rotation.set(0.35, 0, Math.PI * 0.18);
-    for (const sd of [-1, 1]) {
-      const lock = addMesh(THREE, headPivot, new THREE.CapsuleGeometry(0.062, 0.26, 6, 12), hairMat, sd * 0.208, -0.08, -0.01);
-      lock.rotation.z = sd * 0.17;
-      addOutline(THREE, lock, 1.04, 0x1d110e);
-      // Forward cheek-framing wispy strand
-      const wisp = addMesh(THREE, headPivot, new THREE.CapsuleGeometry(0.028, 0.16, 5, 10), hairMat, sd * 0.185, -0.05, 0.085, false);
-      wisp.rotation.z = sd * 0.10;
+    // Lush Multi-Strand Chestnut Anime Bob Hair resting neatly on the pillow (NO floating halo!)
+    const hairBack = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.292, 28, 20), hairMat, 0, 0.025, -0.058);
+    hairBack.scale.set(1.07, 1.04, 0.96);
+    addOutline(THREE, hairBack, 1.032, 0x221512);
+    // Soft flowing hair resting behind neck on the pillow
+    const hairSpread = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.26, 20, 14), hairMat, 0, -0.12, -0.15);
+    hairSpread.scale.set(1.22, 0.85, 0.45);
+    addOutline(THREE, hairSpread, 1.035, 0x221512);
+
+    // 5 Sculpted Tapered Sweeping Front Bangs parted cleanly above her worried eyebrows
+    for (const [bx, len] of [[-0.16, 0.21], [-0.085, 0.165], [0.015, 0.145], [0.095, 0.165], [0.16, 0.21]]) {
+      const bang = addMesh(THREE, headPivot, createHairLockGeo(THREE, len, 0.045, bx * 0.26), hairMat, bx, 0.238, 0.175 - Math.abs(bx) * 0.45);
+      bang.rotation.x = -0.22;
+      addOutline(THREE, bang, 1.042, 0x221512);
     }
-    for (const [bx, by, rot] of [[-0.11, 0.145, 0.34], [-0.03, 0.165, 0.14], [0.06, 0.16, -0.16], [0.13, 0.14, -0.32]]) {
-      const bang = addMesh(THREE, headPivot, new THREE.SphereGeometry(0.080, 14, 10), hairMat, bx, by, 0.148);
-      bang.scale.set(0.95, 0.56, 0.64);
-      bang.rotation.z = rot;
+    // Sweeping cheek-framing side locks
+    for (const sd of [-1, 1]) {
+      const lock = addMesh(THREE, headPivot, createHairLockGeo(THREE, 0.32, 0.058, sd * 0.06), hairMat, sd * 0.252, 0.115, 0.005);
+      addOutline(THREE, lock, 1.04, 0x221512);
     }
 
     // 3D Sweat drops
     const sweatGrp = new THREE.Group();
     const swM = stdMat(THREE, 0xa8ecff, 0.15, 0.1, { transparent: true, opacity: 0.85 });
     const swDrops = [
-      addMesh(THREE, sweatGrp, new THREE.SphereGeometry(0.018, 10, 8), swM, 0.14, 0.12, 0.19, false),
-      addMesh(THREE, sweatGrp, new THREE.SphereGeometry(0.014, 10, 8), swM, -0.15, 0.09, 0.19, false)
+      addMesh(THREE, sweatGrp, new THREE.SphereGeometry(0.020, 10, 8), swM, 0.16, 0.14, 0.23, false),
+      addMesh(THREE, sweatGrp, new THREE.SphereGeometry(0.016, 10, 8), swM, -0.17, 0.10, 0.23, false)
     ];
     headPivot.add(sweatGrp);
 
     // 3D NRM Oxygen Mask + Reservoir Bag
     const o2MaskGrp = new THREE.Group();
     o2MaskGrp.visible = false;
-    const maskCone = addMesh(THREE, o2MaskGrp, new THREE.ConeGeometry(0.072, 0.088, 16, 1, true),
+    const maskCone = addMesh(THREE, o2MaskGrp, new THREE.ConeGeometry(0.082, 0.095, 16, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x9cf0ee, transparent: true, opacity: 0.52, roughness: 0.15, side: THREE.DoubleSide }),
-      0, -0.065, 0.228, false);
+      0, -0.075, 0.275, false);
     maskCone.rotation.x = Math.PI / 2;
-    addMesh(THREE, o2MaskGrp, new THREE.TorusGeometry(0.222, 0.008, 6, 28), toonMat(THREE, 0x38b89a), 0, -0.055, 0.01, false).rotation.x = Math.PI / 2;
-    const o2Bag = addMesh(THREE, o2MaskGrp, new THREE.SphereGeometry(0.065, 14, 12),
+    addMesh(THREE, o2MaskGrp, new THREE.TorusGeometry(0.268, 0.009, 6, 28), toonMat(THREE, 0x38b89a), 0, -0.06, 0.01, false).rotation.x = Math.PI / 2;
+    const o2Bag = addMesh(THREE, o2MaskGrp, new THREE.SphereGeometry(0.070, 14, 12),
       new THREE.MeshStandardMaterial({ color: 0xc2f6f4, transparent: true, opacity: 0.42, roughness: 0.2 }),
-      0, -0.175, 0.268, false);
+      0, -0.195, 0.315, false);
     o2Bag.scale.set(0.85, 1.35, 0.55);
     headPivot.add(o2MaskGrp);
 
-    // Articulated Patient Arms + Detailed Chibi Hands
+    // Patient Arms + Cute Chibi Hands
     const arms = [1, -1].map(sd => {
       const sh = new THREE.Group();
       sh.position.set(-0.26, 0.04, sd * 0.23);
       torso.add(sh);
-      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.060, 0.08, 6, 12), gownMat, 0.04, 0, 0).rotation.z = Math.PI / 2;
-      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.042, 0.22, 6, 12), skinMat, 0.14, 0, 0).rotation.z = Math.PI / 2;
+      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.062, 0.08, 6, 12), gownMat, 0.04, 0, 0).rotation.z = Math.PI / 2;
+      addMesh(THREE, sh, new THREE.CapsuleGeometry(0.044, 0.21, 6, 12), skinMat, 0.14, 0, 0).rotation.z = Math.PI / 2;
       const el = new THREE.Group();
-      el.position.set(0.26, 0, 0);
+      el.position.set(0.25, 0, 0);
       sh.add(el);
-      addMesh(THREE, el, new THREE.CapsuleGeometry(0.036, 0.20, 6, 12), skinMat, 0.11, 0, 0).rotation.z = Math.PI / 2;
+      addMesh(THREE, el, new THREE.CapsuleGeometry(0.038, 0.19, 6, 12), skinMat, 0.10, 0, 0).rotation.z = Math.PI / 2;
       const hand = buildChibiHand(THREE, skinMat, sd);
       hand.rotation.z = Math.PI / 2;
-      hand.position.set(0.21, 0, 0);
+      hand.position.set(0.20, 0, 0);
       el.add(hand);
-      const ivHub = addMesh(THREE, el, new THREE.BoxGeometry(0.045, 0.016, 0.028), toonMat(THREE, 0x58bef5), 0.14, 0.04, 0, false);
+      const ivHub = addMesh(THREE, el, new THREE.BoxGeometry(0.045, 0.016, 0.028), toonMat(THREE, 0x58bef5), 0.13, 0.04, 0, false);
       ivHub.visible = false;
       return { sh, el, ivHub, sd };
     });
 
-    // Articulated Patient Legs (Full Hip Flexion + Abduction for REAL Lithotomy Position!)
+    // Articulated Patient Legs (With Lithotomy Hip Flexion + Abduction!)
     const legs = [1, -1].map(sd => {
       const hip = new THREE.Group();
       hip.position.set(0.18, 0.13, sd * 0.13);
       P.add(hip);
-      addMesh(THREE, hip, new THREE.CapsuleGeometry(0.074, 0.34, 8, 14), gownMat, 0.19, 0, 0).rotation.z = Math.PI / 2;
+      addMesh(THREE, hip, new THREE.CapsuleGeometry(0.076, 0.34, 8, 14), gownMat, 0.19, 0, 0).rotation.z = Math.PI / 2;
       const kn = new THREE.Group();
       kn.position.set(0.38, 0, 0);
       hip.add(kn);
-      addMesh(THREE, kn, new THREE.CapsuleGeometry(0.052, 0.34, 8, 14), skinMat, 0.19, 0, 0).rotation.z = Math.PI / 2;
-      const ft = addMesh(THREE, kn, new THREE.CapsuleGeometry(0.044, 0.13, 6, 10), sockMat, 0.40, 0.03, 0);
+      addMesh(THREE, kn, new THREE.CapsuleGeometry(0.054, 0.34, 8, 14), skinMat, 0.19, 0, 0).rotation.z = Math.PI / 2;
+      const ft = addMesh(THREE, kn, new THREE.CapsuleGeometry(0.046, 0.13, 6, 10), sockMat, 0.40, 0.03, 0);
       ft.rotation.z = 0.2;
 
       const nasgM = toonMat(THREE, 0x2677b8);
-      const nasgThigh = addMesh(THREE, hip, new THREE.CylinderGeometry(0.088, 0.084, 0.32, 14), nasgM, 0.20, 0, 0);
+      const nasgThigh = addMesh(THREE, hip, new THREE.CylinderGeometry(0.090, 0.086, 0.32, 14), nasgM, 0.20, 0, 0);
       nasgThigh.rotation.z = Math.PI / 2; nasgThigh.visible = false;
-      const nasgCalf = addMesh(THREE, kn, new THREE.CylinderGeometry(0.068, 0.060, 0.30, 14), nasgM, 0.19, 0, 0);
+      const nasgCalf = addMesh(THREE, kn, new THREE.CylinderGeometry(0.070, 0.062, 0.30, 14), nasgM, 0.19, 0, 0);
       nasgCalf.rotation.z = Math.PI / 2; nasgCalf.visible = false;
-
       return { hip, kn, nasgThigh, nasgCalf, sd };
     });
 
-    const nasgPelvis = addMesh(THREE, torso, new THREE.CylinderGeometry(0.195, 0.20, 0.26, 18), toonMat(THREE, 0x1d649e), 0.24, 0.03, 0);
+    const nasgPelvis = addMesh(THREE, torso, new THREE.CylinderGeometry(0.198, 0.202, 0.26, 18), toonMat(THREE, 0x1d649e), 0.24, 0.03, 0);
     nasgPelvis.rotation.z = Math.PI / 2; nasgPelvis.scale.set(0.9, 1, 1.24); nasgPelvis.visible = false;
 
-    // Standard hospital sheet (fades/folds back in Lithotomy mode so stirrups & sterile drape show cleanly!)
-    const blanket = addMesh(THREE, P, new THREE.BoxGeometry(0.76, 0.16, 0.66), toonMat(THREE, 0xc9dff5), 0.56, 0.14, 0);
+    const blanket = addMesh(THREE, P, new THREE.BoxGeometry(0.76, 0.16, 0.66), toonMat(THREE, 0xcce2f7), 0.56, 0.14, 0);
     blanket.scale.set(1, 0.85, 1);
 
-    // Sterile Teal Surgical Lithotomy Drape (covers thighs/knees modestly & clinically during Inspekulo/KBI!)
     const lithoDrape = new THREE.Group();
     lithoDrape.visible = false;
     const drpM = toonMat(THREE, 0x217a7a, { side: THREE.DoubleSide });
@@ -885,7 +1098,7 @@
     };
   }
 
-  /* ---------- Build Complete 3D Convertible Obstetric Suite ---------- */
+  /* ---------- Build Complete 3D Suite ---------- */
   function buildScene(THREE, canvas) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -894,31 +1107,29 @@
     if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1929);
-    scene.fog = new THREE.Fog(0x0c1929, 7.8, 16.0);
+    scene.background = new THREE.Color(0x0e1d30);
+    scene.fog = new THREE.Fog(0x0e1d30, 8.2, 16.5);
 
-    camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.1, 30);
+    camera = new THREE.PerspectiveCamera(35, 16 / 10, 0.1, 30);
 
-    const hemi = new THREE.HemisphereLight(0xdcebff, 0x2a405c, 1.08);
-    scene.add(hemi);
-
-    const key = new THREE.DirectionalLight(0xfff7ec, 1.25);
-    key.position.set(2.4, 4.8, 3.2);
+    // Bright, crisp anime figurine studio lighting (warm key + cool rim + soft ambient)
+    scene.add(new THREE.HemisphereLight(0xf0f6ff, 0x354e6e, 1.22));
+    const key = new THREE.DirectionalLight(0xfff9f0, 1.28);
+    key.position.set(2.4, 4.8, 3.6);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 12 });
     key.shadow.bias = -0.0005;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x6bb8ff, 0.55);
-    rim.position.set(-3.0, 2.5, -2.0);
+    const rim = new THREE.DirectionalLight(0x7cc4ff, 0.62);
+    rim.position.set(-3.0, 2.8, -2.0);
     scene.add(rim);
 
-    const spot = new THREE.PointLight(0xeef8ff, 0.9, 6.5);
-    spot.position.set(0, 2.45, 0.2);
+    const spot = new THREE.PointLight(0xf2faff, 0.85, 6.8);
+    spot.position.set(0, 2.5, 0.3);
     scene.add(spot);
 
-    // Perineal exam spotlight (brightens cleanly during Lithotomy Inspekulo!)
     const examSpot = new THREE.PointLight(0xfff5d6, 0, 3.8);
     examSpot.position.set(1.15, 1.55, 0.25);
     scene.add(examSpot);
@@ -927,8 +1138,8 @@
     const floorCv = document.createElement('canvas');
     floorCv.width = 256; floorCv.height = 256;
     const fctx = floorCv.getContext('2d');
-    fctx.fillStyle = '#1b2d42'; fctx.fillRect(0, 0, 256, 256);
-    fctx.strokeStyle = '#263e59'; fctx.lineWidth = 3;
+    fctx.fillStyle = '#1d3147'; fctx.fillRect(0, 0, 256, 256);
+    fctx.strokeStyle = '#294462'; fctx.lineWidth = 3;
     fctx.strokeRect(2, 2, 124, 124); fctx.strokeRect(130, 2, 124, 124);
     fctx.strokeRect(2, 130, 124, 124); fctx.strokeRect(130, 130, 124, 124);
     const floorTex = new THREE.CanvasTexture(floorCv);
@@ -937,12 +1148,11 @@
     const floor = addMesh(THREE, scene, new THREE.PlaneGeometry(12, 9), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78 }), 0, 0, 0, false);
     floor.rotation.x = -Math.PI / 2;
 
-    addMesh(THREE, scene, new THREE.BoxGeometry(12, 3.6, 0.14), toonMat(THREE, 0x1e344d), 0, 1.8, -2.15, false);
-    addMesh(THREE, scene, new THREE.BoxGeometry(12, 1.05, 0.16), toonMat(THREE, 0x264363), 0, 0.52, -2.12, false);
-    addMesh(THREE, scene, new THREE.BoxGeometry(12, 0.06, 0.18), toonMat(THREE, 0x456b94), 0, 1.06, -2.10, false);
+    addMesh(THREE, scene, new THREE.BoxGeometry(12, 3.6, 0.14), toonMat(THREE, 0x203752), 0, 1.8, -2.15, false);
+    addMesh(THREE, scene, new THREE.BoxGeometry(12, 1.05, 0.16), toonMat(THREE, 0x284769), 0, 0.52, -2.12, false);
+    addMesh(THREE, scene, new THREE.BoxGeometry(12, 0.06, 0.18), toonMat(THREE, 0x4b749e), 0, 1.06, -2.10, false);
     addMesh(THREE, scene, new THREE.BoxGeometry(1.75, 0.44, 0.04), new THREE.MeshBasicMaterial({ map: createSignTexture(THREE) }), -1.65, 2.02, -2.05, false);
 
-    // Wall Gas Outlets
     const gasBox = new THREE.Group();
     gasBox.position.set(-0.65, 1.48, -2.04);
     scene.add(gasBox);
@@ -951,7 +1161,6 @@
     addMesh(THREE, gasBox, new THREE.BoxGeometry(0.11, 0.11, 0.07), toonMat(THREE, 0xf0b83a), 0, 0, 0.01, false);
     addMesh(THREE, gasBox, new THREE.BoxGeometry(0.11, 0.11, 0.07), toonMat(THREE, 0xe84d58), 0.20, 0, 0.01, false);
 
-    // Wall Hemodynamic Monitor
     const wallMon = createWallMonitorCanvas(THREE);
     const monGrp = new THREE.Group();
     monGrp.position.set(0.55, 1.88, -2.0);
@@ -959,33 +1168,29 @@
     addMesh(THREE, monGrp, new THREE.BoxGeometry(1.32, 0.80, 0.09), stdMat(THREE, 0x182536, 0.4, 0.4), 0, 0, 0);
     addMesh(THREE, monGrp, new THREE.PlaneGeometry(1.20, 0.70), new THREE.MeshBasicMaterial({ map: wallMon.tex }), 0, 0, 0.048, false);
 
-    // Crash Cart
     const cart = new THREE.Group();
     cart.position.set(-2.35, 0, -1.35);
     scene.add(cart);
-    addMesh(THREE, cart, new THREE.BoxGeometry(0.84, 0.92, 0.56), toonMat(THREE, 0xa82a36), 0, 0.52, 0);
-    addMesh(THREE, cart, new THREE.BoxGeometry(0.88, 0.06, 0.60), stdMat(THREE, 0xd8e2ec, 0.3, 0.3), 0, 1.0, 0);
+    addMesh(THREE, cart, new THREE.BoxGeometry(0.84, 0.92, 0.56), toonMat(THREE, 0xb02e3a), 0, 0.52, 0);
+    addMesh(THREE, cart, new THREE.BoxGeometry(0.88, 0.06, 0.60), stdMat(THREE, 0xdce6f0, 0.3, 0.3), 0, 1.0, 0);
     for (const dy of [0.24, 0.44, 0.64, 0.82]) {
-      addMesh(THREE, cart, new THREE.BoxGeometry(0.74, 0.13, 0.03), toonMat(THREE, 0xc23845), 0, dy, 0.285);
-      addMesh(THREE, cart, new THREE.BoxGeometry(0.24, 0.025, 0.04), stdMat(THREE, 0xd8e2ec, 0.3, 0.7), 0, dy, 0.30);
+      addMesh(THREE, cart, new THREE.BoxGeometry(0.74, 0.13, 0.03), toonMat(THREE, 0xc93b49), 0, dy, 0.285);
+      addMesh(THREE, cart, new THREE.BoxGeometry(0.24, 0.025, 0.04), stdMat(THREE, 0xdce6f0, 0.3, 0.7), 0, dy, 0.30);
     }
 
-    // Overhead Lamp
     addMesh(THREE, scene, new THREE.CylinderGeometry(0.03, 0.03, 0.55, 10), stdMat(THREE, 0x7e94ad, 0.3, 0.7), 0, 2.95, 0, false);
     addMesh(THREE, scene, new THREE.CylinderGeometry(0.28, 0.36, 0.12, 20), stdMat(THREE, 0x3b526b, 0.4, 0.5), 0, 2.65, 0, false);
     addMesh(THREE, scene, new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: 0xeaf8ff }), 0, 2.585, 0, false).rotation.x = Math.PI / 2;
 
-    /* 2. Convertible Obstetric / Lithotomy Resuscitation Bed! */
+    /* 2. Convertible Obstetric / Lithotomy Resuscitation Bed */
     const bed = new THREE.Group();
     scene.add(bed);
     const frameM = stdMat(THREE, 0x2e4359, 0.45, 0.45);
-    const chromeM = stdMat(THREE, 0xc4d4e4, 0.20, 0.78);
-    const mattM = toonMat(THREE, 0xe8f0f8);
+    const chromeM = stdMat(THREE, 0xc8d8e8, 0.20, 0.78);
+    const mattM = toonMat(THREE, 0xebf2fa);
 
-    // Main Bed Frame & Mattress (head + pelvic section)
     addMesh(THREE, bed, new THREE.BoxGeometry(1.62, 0.10, 1.04), frameM, -0.32, 0.46, 0);
     addMesh(THREE, bed, new THREE.BoxGeometry(1.56, 0.18, 0.98), mattM, -0.30, 0.60, 0);
-    // Retractable / Hinged Foot Section (drops down cleanly when Bed converts to Lithotomy!)
     const bedFoot = new THREE.Group();
     bedFoot.position.set(0.49, 0.52, 0);
     bed.add(bedFoot);
@@ -993,7 +1198,6 @@
     addMesh(THREE, bedFoot, new THREE.BoxGeometry(0.60, 0.18, 0.98), mattM, 0.30, 0.08, 0);
     addMesh(THREE, bedFoot, new THREE.BoxGeometry(0.08, 0.36, 1.06), toonMat(THREE, 0x3d5c82), 0.64, 0.14, 0);
 
-    // 4 Wheeled Legs & Headboard
     for (const lx of [-0.95, 0.42]) {
       for (const lz of [-0.42, 0.42]) {
         addMesh(THREE, bed, new THREE.CylinderGeometry(0.04, 0.04, 0.40, 10), chromeM, lx, 0.24, lz);
@@ -1001,33 +1205,27 @@
       }
     }
     addMesh(THREE, bed, new THREE.BoxGeometry(0.09, 0.56, 1.06), toonMat(THREE, 0x3d5c82), -1.14, 0.76, 0);
-    const pillow = addMesh(THREE, bed, new THREE.BoxGeometry(0.46, 0.14, 0.64), toonMat(THREE, 0xf6f9fc), -0.78, 0.75, 0);
+    const pillow = addMesh(THREE, bed, new THREE.BoxGeometry(0.46, 0.14, 0.64), toonMat(THREE, 0xf8fbfe), -0.78, 0.75, 0);
     pillow.rotation.z = -0.14;
 
-    // Far safety rail + near Foley rail
     addMesh(THREE, bed, new THREE.CylinderGeometry(0.016, 0.016, 1.38, 10), chromeM, -0.18, 0.94, -0.52).rotation.z = Math.PI / 2;
     for (const rx of [-0.74, -0.32, 0.10, 0.40]) {
       addMesh(THREE, bed, new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), chromeM, rx, 0.76, -0.52);
     }
     addMesh(THREE, bed, new THREE.CylinderGeometry(0.015, 0.015, 1.12, 10), chromeM, -0.06, 0.58, 0.52).rotation.z = Math.PI / 2;
 
-    // Deployable Chrome Lithotomy Stirrups (Knee Crutches on BOTH sides of pelvic edge!)
     const stirrups = [1, -1].map(sd => {
       const piv = new THREE.Group();
       piv.position.set(0.46, 0.54, sd * 0.54);
       bed.add(piv);
-      // Mounting clamp
       addMesh(THREE, piv, new THREE.BoxGeometry(0.08, 0.08, 0.08), frameM, 0, 0, 0);
-      // Upright curved chrome stirrup pole
       addMesh(THREE, piv, new THREE.CylinderGeometry(0.016, 0.016, 0.52, 10), chromeM, 0.10, 0.25, sd * 0.04).rotation.z = -0.22;
-      // Padded ergonomic knee/calf cradle (dark navy pad)
       const cradle = addMesh(THREE, piv, new THREE.CylinderGeometry(0.085, 0.085, 0.24, 14, 1, true, 0, Math.PI), toonMat(THREE, 0x1e3550, { side: THREE.DoubleSide }), 0.18, 0.52, sd * 0.04);
       cradle.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-      piv.rotation.x = sd * 1.48; // Stowed neatly folded down when not in Lithotomy!
+      piv.rotation.x = sd * 1.48;
       return { piv, sd };
     });
 
-    // Rolling Obstetric Exam Stool at foot of bed (slides in for Dokter Jaga during Lithotomy!)
     const stool = new THREE.Group();
     stool.position.set(1.22, 0, 0.02);
     stool.visible = false;
@@ -1036,26 +1234,24 @@
     addMesh(THREE, stool, new THREE.CylinderGeometry(0.024, 0.024, 0.34, 10), chromeM, 0, 0.23, 0);
     addMesh(THREE, stool, new THREE.CylinderGeometry(0.20, 0.22, 0.04, 16), frameM, 0, 0.05, 0);
 
-    // White & Blue Quilted Underpad right under Patient's Hips (matching 2D reference!) + dynamic blood stain!
     const underpad = addMesh(THREE, bed, new THREE.BoxGeometry(0.68, 0.018, 0.78), toonMat(THREE, 0x629ed1), 0.10, 0.695, 0, false);
     addMesh(THREE, bed, new THREE.BoxGeometry(0.62, 0.021, 0.72), toonMat(THREE, 0xf2f7fc), 0.10, 0.696, 0, false);
     const sheetStain = addMesh(THREE, bed, new THREE.CircleGeometry(0.22, 20),
       new THREE.MeshBasicMaterial({ color: 0x99121e, transparent: true, opacity: 0.80 }), 0.24, 0.708, 0.05, false);
     sheetStain.rotation.x = -Math.PI / 2;
 
-    /* 3. Chibi-Anime Patient */
+    /* 3. Nendoroid Chibi-Anime Patient */
     const patient = buildPatientChibi(THREE);
     patient.P.position.set(0.02, 0.69, 0);
     bed.add(patient.P);
 
     /* 4. Live 3D Bedside Interventions */
-    const o2Curve = new THREE.CatmullRomCurve3([
+    const o2Tube = addMesh(THREE, scene, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.85, 1.48, -2.0),
       new THREE.Vector3(-0.98, 1.15, -1.2),
       new THREE.Vector3(-0.94, 0.92, -0.35),
-      new THREE.Vector3(-0.76, 0.94, 0.08)
-    ]);
-    const o2Tube = addMesh(THREE, scene, new THREE.TubeGeometry(o2Curve, 22, 0.011, 8, false), toonMat(THREE, 0x35cf7c), 0, 0, 0, false);
+      new THREE.Vector3(-0.76, 0.96, 0.08)
+    ]), 22, 0.011, 8, false), toonMat(THREE, 0x35cf7c), 0, 0, 0, false);
     o2Tube.visible = false;
 
     const ivPole = new THREE.Group();
@@ -1074,8 +1270,7 @@
       addMesh(THREE, grp, new THREE.CylinderGeometry(0.018, 0.018, 0.08, 10),
         new THREE.MeshStandardMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.45 }), 0, -0.15, 0, false);
       const drop = addMesh(THREE, grp, new THREE.SphereGeometry(0.011, 8, 8), new THREE.MeshBasicMaterial({ color: col }), 0, -0.14, 0, false);
-      ivPole.add(grp);
-      grp.visible = false;
+      ivPole.add(grp); grp.visible = false;
       return { grp, drop };
     };
     const bagCryst = makeIvBag(0x6ec9ff, -0.20);
@@ -1083,30 +1278,21 @@
     const bagFfp   = makeIvBag(0xf2be42,  0.20);
 
     const ivTube1 = addMesh(THREE, scene, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.42, 1.50, -0.78),
-      new THREE.Vector3(-1.05, 1.08, -0.48),
-      new THREE.Vector3(-0.32, 0.88, -0.30)
+      new THREE.Vector3(-1.42, 1.50, -0.78), new THREE.Vector3(-1.05, 1.08, -0.48), new THREE.Vector3(-0.32, 0.88, -0.30)
     ]), 18, 0.008, 6, false), toonMat(THREE, 0x82d0ff), 0, 0, 0, false);
     const ivTube2 = addMesh(THREE, scene, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.22, 1.50, -0.78),
-      new THREE.Vector3(-0.82, 1.12, 0.24),
-      new THREE.Vector3(-0.22, 0.88, 0.34)
+      new THREE.Vector3(-1.22, 1.50, -0.78), new THREE.Vector3(-0.82, 1.12, 0.24), new THREE.Vector3(-0.22, 0.88, 0.34)
     ]), 18, 0.008, 6, false), toonMat(THREE, 0xff8c94), 0, 0, 0, false);
     ivTube1.visible = false; ivTube2.visible = false;
 
-    const foleyGrp = new THREE.Group();
-    foleyGrp.visible = false;
-    scene.add(foleyGrp);
+    const foleyGrp = new THREE.Group(); foleyGrp.visible = false; scene.add(foleyGrp);
     addMesh(THREE, foleyGrp, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.22, 0.72, 0.14),
-      new THREE.Vector3(0.24, 0.70, 0.48),
-      new THREE.Vector3(0.26, 0.56, 0.56)
+      new THREE.Vector3(0.22, 0.72, 0.14), new THREE.Vector3(0.24, 0.70, 0.48), new THREE.Vector3(0.26, 0.56, 0.56)
     ]), 14, 0.008, 6, false), toonMat(THREE, 0xf2d463), 0, 0, 0, false);
     addMesh(THREE, foleyGrp, new THREE.BoxGeometry(0.18, 0.24, 0.045),
       new THREE.MeshStandardMaterial({ color: 0xe0f0fa, transparent: true, opacity: 0.38, roughness: 0.15 }), 0.26, 0.42, 0.56);
     const urineFill = addMesh(THREE, foleyGrp, new THREE.BoxGeometry(0.155, 0.14, 0.036), toonMat(THREE, 0xecc134), 0.26, 0.37, 0.56, false);
 
-    // 3D Calibrated Under-Buttocks Drape Pouch (moves cleanly to perineal center in Lithotomy!)
     const drapeGrp = new THREE.Group();
     drapeGrp.position.set(0.68, 0.44, 0.54);
     scene.add(drapeGrp);
@@ -1119,9 +1305,7 @@
     const bloodDrop = addMesh(THREE, drapeGrp, new THREE.SphereGeometry(0.015, 8, 8), new THREE.MeshBasicMaterial({ color: 0xd91c2a }), 0, 0.16, 0, false);
 
     const massageRings = new THREE.Group();
-    massageRings.position.set(-0.08, 0.96, 0.02);
-    massageRings.visible = false;
-    scene.add(massageRings);
+    massageRings.position.set(-0.08, 0.96, 0.02); massageRings.visible = false; scene.add(massageRings);
     const mRing1 = addMesh(THREE, massageRings, new THREE.TorusGeometry(0.14, 0.012, 8, 28), new THREE.MeshBasicMaterial({ color: 0x46dc8e, transparent: true, opacity: 0.85 }), 0, 0, 0, false);
     mRing1.rotation.x = Math.PI / 2;
     const mRing2 = addMesh(THREE, massageRings, new THREE.TorusGeometry(0.22, 0.009, 8, 28), new THREE.MeshBasicMaterial({ color: 0x46dc8e, transparent: true, opacity: 0.55 }), 0, 0.01, 0, false);
@@ -1131,62 +1315,59 @@
       new THREE.MeshBasicMaterial({ color: 0xff5a64, transparent: true, opacity: 0.9 }), -0.18, 0.96, 0.02, false);
     aortaRing.rotation.x = Math.PI / 2; aortaRing.visible = false;
 
-    const warmSparks = new THREE.Group();
-    warmSparks.visible = false;
-    scene.add(warmSparks);
+    const warmSparks = new THREE.Group(); warmSparks.visible = false; scene.add(warmSparks);
     const sparkMeshes = [];
     for (let i = 0; i < 6; i++) {
       sparkMeshes.push(addMesh(THREE, warmSparks, new THREE.OctahedronGeometry(0.022, 0), new THREE.MeshBasicMaterial({ color: 0xffe07a }), -0.2 + i * 0.22, 1.05, (i % 2 ? 0.18 : -0.18), false));
     }
 
-    const ubtGrp = new THREE.Group();
-    ubtGrp.visible = false;
-    scene.add(ubtGrp);
+    const ubtGrp = new THREE.Group(); ubtGrp.visible = false; scene.add(ubtGrp);
     addMesh(THREE, ubtGrp, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.45, 0.72, 0.02),
-      new THREE.Vector3(0.85, 0.70, 0.25),
-      new THREE.Vector3(1.12, 0.65, 0.36)
+      new THREE.Vector3(0.45, 0.72, 0.02), new THREE.Vector3(0.85, 0.70, 0.25), new THREE.Vector3(1.12, 0.65, 0.36)
     ]), 14, 0.009, 6, false), toonMat(THREE, 0x46dc8e), 0, 0, 0, false);
     addMesh(THREE, ubtGrp, new THREE.SphereGeometry(0.055, 14, 12),
       new THREE.MeshStandardMaterial({ color: 0x6ef0b4, transparent: true, opacity: 0.75, roughness: 0.2 }), 1.12, 0.56, 0.36, false);
 
-    /* 5. 4 Higher-Fidelity Chibi-Anime Staff (Matching 2D Reference!) */
+    /* 5. 4 Nendoroid-Grade Chibi-Anime Medical Team Members (Inspired Directly by Alrein's 4 References!) */
     const doc = buildStaffChibi(THREE, {
-      topColor: 0x434d5b, trimColor: 0x303844, pantColor: 0x333c48,
-      shoeColor: 0x303844, skinHex: '#e2aa82', hairColor: 0x1b1514,
-      scrubCap: true, glasses: true, stubble: true, thickBrow: true, maleStyle: true, steth: true,
+      topColor: 0x4b5563, pantColor: 0x3b4350, shoeColor: 0x353c47,
+      scrubTex: createScrubTex(THREE, { baseHex: '#4b5563', trimHex: '#2f3640', skinHex: '#f0cbb0', embroidery: 'Dokter Jaga', subEmb: 'PPDS EM' }),
+      skin: 0xf0cbb0, skinHex: '#f0cbb0', hairColor: 0x241a18,
+      scrubCap: true, glasses: true, stubble: true, thickBrow: true, maleStyle: true, steth: true, clipboard: true,
       initMood: 'focused'
     });
-    doc.root.position.set(-0.76, 0, 1.04);
-    doc.root.rotation.y = Math.PI * 0.85;
+    doc.root.position.set(-0.98, 0, 0.96);
+    doc.root.rotation.y = 0.48; // 3/4 view toward camera & bed so face + EMERGENCY cap + glasses shine!
     scene.add(doc.root);
 
     const midwife = buildStaffChibi(THREE, {
-      topColor: 0x26958e, trimColor: 0x1b746f, pantColor: 0x1f827c,
-      hijab: true, hijabColor: 0x35b3ab, mask: true, maskColor: 0xc5f5f2,
-      skinHex: '#e8ba98', initMood: 'focused'
+      topColor: 0x2ca69c, pantColor: 0x228981, shoeColor: 0xf2f6fa,
+      scrubTex: createScrubTex(THREE, { baseHex: '#2ca69c', trimHex: '#1b736c', skinHex: '#2ca69c' }),
+      hijab: true, hijabColor: 0x38bfb4, mask: true, maskColor: 0xe6fcfb, lanyard: true,
+      skin: 0xf4d3ba, skinHex: '#f4d3ba', initMood: 'focused'
     });
-    midwife.root.position.set(0.62, 0, 1.08);
-    midwife.root.rotation.y = -Math.PI * 0.82;
+    midwife.root.position.set(0.96, 0, 0.86);
+    midwife.root.rotation.y = -0.50;
     scene.add(midwife.root);
 
     const nurse = buildStaffChibi(THREE, {
-      topColor: 0x233f6b, trimColor: 0x192e52, pantColor: 0x1c3459,
-      hairColor: 0x241916, bun: true, mask: true, maskColor: 0xc5e6fa,
-      skinHex: '#e4b390', initMood: 'focused'
+      topColor: 0x2c4b7c, pantColor: 0x223a63, shoeColor: 0xf2f6fa,
+      scrubTex: createScrubTex(THREE, { baseHex: '#2c4b7c', trimHex: '#1b3154', skinHex: '#f3d1b7', scissors: true }),
+      hairColor: 0x523426, sideBun: true, mask: true, maskColor: 0xe6f5ff,
+      skin: 0xf3d1b7, skinHex: '#f3d1b7', initMood: 'focused'
     });
-    nurse.root.position.set(-0.56, 0, -0.96);
-    nurse.root.rotation.y = 0.25;
+    nurse.root.position.set(-0.46, 0, -0.94);
+    nurse.root.rotation.y = 0.18;
     scene.add(nurse.root);
 
     const obgyn = buildStaffChibi(THREE, {
-      topColor: 0x4578a8, pantColor: 0x233042, coat: true,
-      hairColor: 0x8e98a6, browColor: 0x565e6a, maleStyle: true,
-      glasses: true, steth: true, gloveColor: 0xe3b18c,
-      skinHex: '#dfab86', initMood: 'calm'
+      topColor: 0x2a4060, pantColor: 0x253244, shoeColor: 0x262d38, coat: true,
+      hairColor: 0x7a8696, browColor: 0x4b5563, spikyTop: true, maleStyle: true,
+      glasses: true, steth: true, gloveColor: 0xefc9ad,
+      skin: 0xefc9ad, skinHex: '#efc9ad', initMood: 'calm'
     });
-    obgyn.root.position.set(3.2, 0, 0.35);
-    obgyn.root.rotation.y = -Math.PI * 0.62;
+    obgyn.root.position.set(3.2, 0, 0.20);
+    obgyn.root.rotation.y = -0.78;
     obgyn.root.visible = false;
     scene.add(obgyn.root);
 
@@ -1216,7 +1397,6 @@
     return { key: 'stable', cls: 'st-ok', label: 'Stabil / Terkendali', desc: 'Sadar tenang, warna kulit membaik, perdarahan minimal' };
   }
 
-  /* ---------- Main 3D Animation Loop ---------- */
   function renderFrame(ts) {
     if (!renderer || !scene || !camera || !refs) return;
     const S = OBSIM.S;
@@ -1232,7 +1412,6 @@
     const ctrl = OBSIM.api.controlled();
     const ease = 1 - Math.exp(-dt * 6.5);
 
-    /* 1. Camera Orbit Interpolation */
     for (const k of ['theta', 'phi', 'radius', 'tx', 'ty', 'tz']) {
       camState.cur[k] += (camState.goal[k] - camState.cur[k]) * ease;
     }
@@ -1244,31 +1423,25 @@
     );
     camera.lookAt(tx, ty, tz);
 
-    /* 2. Live Wall Monitor */
     refs.wallMon.update(dt, S);
 
-    /* 3. Smooth Lithotomy / KBI Bed Conversion Animation! */
     const inLitho = camState.forceLitho || camState.preset === 'litho';
     const inKbi   = camState.forceKbi   || camState.preset === 'kbi' || !!S.kbiOn;
     const wantLitho = (inLitho || inKbi) ? 1 : 0;
     lithoBlend += (wantLitho - lithoBlend) * ease;
 
-    // Retract/drop bed foot section & swing chrome lithotomy stirrups upward!
     refs.bedFoot.rotation.z = -lithoBlend * 1.42;
     refs.bedFoot.position.y = 0.52 - lithoBlend * 0.14;
-    refs.stirrups.forEach(st => {
-      st.piv.rotation.x = st.sd * (1.48 * (1 - lithoBlend));
-    });
+    refs.stirrups.forEach(st => { st.piv.rotation.x = st.sd * (1.48 * (1 - lithoBlend)); });
     refs.examSpot.intensity = lithoBlend * 1.6;
     refs.stool.visible = inLitho && lithoBlend > 0.35;
 
-    // Slide calibrated drape right under perineal edge when in Lithotomy!
     const tgtDrapeX = 0.68 - lithoBlend * 0.12;
     const tgtDrapeZ = 0.54 * (1 - lithoBlend);
     refs.drapeGrp.position.x += (tgtDrapeX - refs.drapeGrp.position.x) * ease;
     refs.drapeGrp.position.z += (tgtDrapeZ - refs.drapeGrp.position.z) * ease;
 
-    /* 4. Animate Chibi-Anime Patient */
+    /* Animate Patient */
     const P = refs.patient;
     const rrFreq = Math.max(0.22, Math.min(0.65, (S.rr || 18) / 60));
     const breath = 0.5 + 0.5 * Math.sin(clockT * Math.PI * 2 * rrFreq);
@@ -1278,28 +1451,24 @@
     P.fundusDome.scale.set(1.12 + boggy * 0.14, 0.74 + boggy * 0.16 + breath * 0.03, 1.04 + boggy * 0.12);
 
     const pallor = OBSIM.dom.clamp((si - 0.85) / 0.75, 0, 1);
-    P.skinMat.color.copy(new THREE.Color(0xe8b694).lerp(new THREE.Color(0xcfc6bf), pallor * 0.78));
+    P.skinMat.color.copy(new THREE.Color(0xf3cfb4).lerp(new THREE.Color(0xdad3ce), pallor * 0.78));
 
     const bCycle = clockT % 4.4;
     const blink = (bCycle > 4.08 && bCycle < 4.30) ? Math.sin(((bCycle - 4.08) / 0.22) * Math.PI) : 0;
-    const faceMood = vst.key === 'critical' ? 'critical'
-      : vst.key === 'shock' ? 'shock'
-      : vst.key === 'distress' ? 'anxious' : 'calm';
+    const faceMood = vst.key === 'critical' ? 'critical' : vst.key === 'shock' ? 'shock' : vst.key === 'distress' ? 'anxious' : 'calm';
     P.face.draw({ mood: faceMood, blink, pallor, sweat: vst.key === 'distress' || vst.key === 'shock' });
 
     P.sweatGrp.visible = vst.key === 'distress' || vst.key === 'shock';
     if (P.sweatGrp.visible) {
       P.swDrops.forEach((d, idx) => {
         const p = (clockT * 0.9 + idx * 0.5) % 1;
-        d.position.y = 0.13 - p * 0.09;
-        d.scale.setScalar(1 - p * 0.35);
+        d.position.y = 0.15 - p * 0.09; d.scale.setScalar(1 - p * 0.35);
       });
     }
     const shiver = (S.temp < 36.0 && S.did.warmer === undefined) ? Math.sin(clockT * 46) * 0.008 : 0;
     P.P.position.z = shiver;
-    P.P.position.x = 0.02 + lithoBlend * 0.16; // Patient scoots gently down to pelvic edge for Lithotomy!
+    P.P.position.x = 0.02 + lithoBlend * 0.16;
 
-    // Legs smoothly transition from lying pose -> FULL LITHOTOMY IN STIRRUPS!
     let baseHipZ = 0.06, baseKnZ = -0.10;
     if (vst.key === 'critical') {
       P.neck.rotation.set(0.28, 0, -0.08);
@@ -1320,7 +1489,6 @@
 
     P.legs.forEach((l, i) => {
       const restOsc = (vst.key === 'distress' || vst.key === 'shock') ? 0.03 * Math.sin(clockT * 1.6 + i) * (1 - lithoBlend) : 0;
-      // Lithotomy: thighs flexed upward (+0.95 rad) & abducted outward (yaw ±0.56 rad), knees bent into crutches (-0.95 rad)!
       l.hip.rotation.z = baseHipZ * (1 - lithoBlend) + 0.92 * lithoBlend + restOsc;
       l.hip.rotation.y = -l.sd * 0.56 * lithoBlend;
       l.kn.rotation.z  = baseKnZ * (1 - lithoBlend) - 0.88 * lithoBlend;
@@ -1331,14 +1499,10 @@
     P.blanket.visible       = !hasWarm && lithoBlend <= 0.35;
     P.warmerBlanket.visible = hasWarm && lithoBlend <= 0.35;
 
-    /* 5. All Bedside 3D Interventions */
+    /* Live Bedside Interventions */
     const hasO2 = S.did.o2 !== undefined;
-    P.o2MaskGrp.visible = hasO2;
-    refs.o2Tube.visible = hasO2;
-    if (hasO2) {
-      const bagS = 0.88 + (1 - breath) * 0.18;
-      P.o2Bag.scale.set(0.85 * bagS, 1.35 * bagS, 0.55 * bagS);
-    }
+    P.o2MaskGrp.visible = hasO2; refs.o2Tube.visible = hasO2;
+    if (hasO2) { const bagS = 0.88 + (1 - breath) * 0.18; P.o2Bag.scale.set(0.85 * bagS, 1.35 * bagS, 0.55 * bagS); }
 
     const hasIV = S.did.iv !== undefined;
     refs.ivTube1.visible = hasIV; refs.ivTube2.visible = hasIV;
@@ -1357,8 +1521,7 @@
     refs.foleyGrp.visible = hasFoley;
     if (hasFoley) {
       const uScale = OBSIM.dom.clamp(0.45 + (S.t - S.did.foley) / 900, 0.45, 1.25);
-      refs.urineFill.scale.y = uScale;
-      refs.urineFill.position.y = 0.31 + uScale * 0.068;
+      refs.urineFill.scale.y = uScale; refs.urineFill.position.y = 0.31 + uScale * 0.068;
     }
 
     const drapeFillPct = OBSIM.dom.clamp(S.drape / 1200, 0.06, 1.0);
@@ -1366,9 +1529,7 @@
     refs.drapeBlood.position.y = -0.165 + drapeFillPct * 0.14;
     const activelyBleeding = S.rate > 10;
     refs.bloodDrop.visible = activelyBleeding;
-    if (activelyBleeding) {
-      refs.bloodDrop.position.y = 0.18 - ((clockT * (1.2 + Math.min(2.5, S.rate / 35))) % 1) * 0.28;
-    }
+    if (activelyBleeding) refs.bloodDrop.position.y = 0.18 - ((clockT * (1.2 + Math.min(2.5, S.rate / 35))) % 1) * 0.28;
     const stainScale = OBSIM.dom.clamp(0.55 + S.loss / 1400, 0.55, 1.48);
     refs.sheetStain.scale.set(stainScale, stainScale, 1);
 
@@ -1395,16 +1556,14 @@
     if (S.aortaOn) refs.aortaRing.scale.setScalar(0.88 + 0.18 * Math.sin(clockT * 6));
     refs.ubtGrp.visible = S.did.ubt !== undefined;
 
-    /* 6. Animate 4 Chibi-Anime Staff Members (Including Lithotomy Speculum & KBI Postures!) */
-    let tgtDocX = -0.76, tgtDocZ = 1.04, tgtDocY = 0, tgtDocYaw = Math.PI * 0.85;
+    /* Animate 4 Nendoroid Chibi Staff */
+    let tgtDocX = -0.98, tgtDocZ = 0.96, tgtDocY = 0, tgtDocYaw = 0.48;
     if (inLitho) {
-      // Seated on exam stool at the perineal foot of bed holding 3D bivalve speculum (moves smoothly aside during POV dive!)
       tgtDocX = camState.diving ? 1.55 : 1.18;
       tgtDocZ = camState.diving ? 0.58 : 0.02;
-      tgtDocY = -0.10;
+      tgtDocY = -0.08;
       tgtDocYaw = -Math.PI / 2;
     } else if (inKbi) {
-      // Standing close at right-perineal side performing bimanual uterine compression!
       tgtDocX = 0.78; tgtDocZ = 0.58; tgtDocY = 0; tgtDocYaw = -Math.PI * 0.70;
     } else if (massaging || S.aortaOn) {
       tgtDocX = -0.14; tgtDocZ = 0.78; tgtDocY = 0; tgtDocYaw = Math.PI;
@@ -1412,27 +1571,26 @@
     refs.doc.root.position.x += (tgtDocX - refs.doc.root.position.x) * ease;
     refs.doc.root.position.z += (tgtDocZ - refs.doc.root.position.z) * ease;
     refs.doc.root.position.y += (tgtDocY - refs.doc.root.position.y) * ease;
-    // Shortest-angle yaw interpolation
     let dyaw = tgtDocYaw - refs.doc.root.rotation.y;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
     refs.doc.root.rotation.y += dyaw * ease;
 
     refs.doc.specTool.visible = inLitho;
-    refs.doc.torso.position.y = 0.44 + Math.sin(clockT * 2.8) * 0.010;
-    refs.doc.face.draw({ mood: ctrl ? 'calm' : 'focused', blink: ((clockT + 1.3) % 5.1) > 4.9 ? 1 : 0 });
+    refs.doc.torso.position.y = 0.35 + Math.sin(clockT * 2.8) * 0.010;
+    refs.doc.head.rotation.x = (!inLitho && !inKbi && !massaging) ? -0.10 : 0.05;
+    refs.doc.head.rotation.y = (!inLitho && !inKbi && !massaging) ? Math.sin(clockT * 1.1) * 0.14 : 0;
+    refs.doc.face.draw({ mood: ctrl ? 'calm' : 'focused', blink: ((clockT + 1.3) % 4.9) > 4.7 ? 1 : 0 });
     if (inLitho) {
-      // Seated lithotomy posture holding speculum steadily forward
-      refs.doc.legs.forEach(l => { l.hip.rotation.x = -1.15; l.kn.rotation.x = 1.15; });
+      refs.doc.legs.forEach(l => { l.hip.rotation.x = -1.05; l.kn.rotation.x = 1.05; });
       refs.doc.torso.rotation.x = 0.16;
       refs.doc.arms[1].sh.rotation.set(-0.98 + Math.sin(clockT * 1.5) * 0.04, 0, 0.12);
       refs.doc.arms[1].el.rotation.set(-0.28, 0, 0);
       refs.doc.arms[0].sh.rotation.set(-0.78, 0, -0.16);
       refs.doc.arms[0].el.rotation.set(-0.42, 0, 0);
     } else if (inKbi) {
-      // Standing KBI: right gloved hand internal toward anterior fornix + left gloved hand pressing externally on fundus!
       refs.doc.legs.forEach(l => { l.hip.rotation.x = 0; l.kn.rotation.x = 0; });
-      refs.doc.torso.rotation.x = 0.28;
+      refs.doc.torso.rotation.x = 0.26;
       const pulse = Math.sin(clockT * 3.0) * 0.04;
       refs.doc.arms[1].sh.rotation.set(-1.12 + pulse, 0.18, 0.08);
       refs.doc.arms[1].el.rotation.set(-0.18, 0, 0);
@@ -1441,39 +1599,41 @@
     } else if (massaging) {
       refs.doc.legs.forEach(l => { l.hip.rotation.x = 0; l.kn.rotation.x = 0; });
       const ang = clockT * 5.2;
-      refs.doc.torso.rotation.x = 0.24;
+      refs.doc.torso.rotation.x = 0.22;
       refs.doc.arms[1].sh.rotation.set(-1.05 + Math.sin(ang) * 0.12, 0.2, 0.18 + Math.cos(ang) * 0.12);
       refs.doc.arms[1].el.rotation.set(-0.35, 0, 0);
       refs.doc.arms[0].sh.rotation.set(-0.75, -0.15, -0.15);
     } else if (S.aortaOn) {
       refs.doc.legs.forEach(l => { l.hip.rotation.x = 0; l.kn.rotation.x = 0; });
-      refs.doc.torso.rotation.x = 0.28;
+      refs.doc.torso.rotation.x = 0.26;
       refs.doc.arms[0].sh.rotation.set(-1.15, 0.15, -0.12);
       refs.doc.arms[1].sh.rotation.set(-1.15, -0.15, 0.12);
     } else {
       refs.doc.legs.forEach(l => { l.hip.rotation.x = 0; l.kn.rotation.x = 0; });
-      refs.doc.torso.rotation.x = 0.08 + Math.sin(clockT * 1.8) * 0.03;
-      refs.doc.arms[0].sh.rotation.set(-0.28 + Math.sin(clockT * 2.1) * 0.08, 0, -0.14);
-      refs.doc.arms[1].sh.rotation.set(-0.42 + Math.cos(clockT * 2.3) * 0.10, 0, 0.14);
-      refs.doc.arms[0].el.rotation.set(-0.35, 0, 0);
-      refs.doc.arms[1].el.rotation.set(-0.45, 0, 0);
+      refs.doc.torso.rotation.x = 0.04 + Math.sin(clockT * 1.8) * 0.02;
+      refs.doc.arms[0].sh.rotation.set(-0.34, 0, -0.14);
+      refs.doc.arms[0].el.rotation.set(-0.55, 0, 0);
+      refs.doc.arms[1].sh.rotation.set(-0.28 + Math.cos(clockT * 2.2) * 0.08, 0, 0.16);
+      refs.doc.arms[1].el.rotation.set(-0.42, 0, 0);
     }
 
-    // Bidan steps aside slightly during Lithotomy so camera has clear sightline!
-    const mwX = inLitho ? 0.18 : 0.62;
-    const mwZ = inLitho ? 1.18 : 1.08;
+    const mwX = inLitho ? 0.18 : 0.96, mwZ = inLitho ? 1.18 : 0.86;
     refs.midwife.root.position.x += (mwX - refs.midwife.root.position.x) * ease;
     refs.midwife.root.position.z += (mwZ - refs.midwife.root.position.z) * ease;
-    refs.midwife.torso.position.y = 0.44 + Math.sin(clockT * 2.6 + 1.1) * 0.010;
-    refs.midwife.head.rotation.y = Math.sin(clockT * 0.9) * 0.12;
-    refs.midwife.arms[0].sh.rotation.set(-0.38 + Math.sin(clockT * 2.4) * 0.09, 0, -0.12);
-    refs.midwife.arms[1].sh.rotation.set(-0.32 + Math.cos(clockT * 2.2) * 0.08, 0, 0.12);
+    refs.midwife.torso.position.y = 0.35 + Math.sin(clockT * 2.6 + 1.1) * 0.010;
+    refs.midwife.head.rotation.x = -0.10;
+    refs.midwife.head.rotation.y = Math.sin(clockT * 0.9) * 0.14;
+    refs.midwife.face.draw({ mood: 'focused', blink: ((clockT + 2.7) % 4.6) > 4.4 ? 1 : 0 });
+    refs.midwife.arms[0].sh.rotation.set(-0.35 + Math.sin(clockT * 2.4) * 0.08, 0, -0.14);
+    refs.midwife.arms[1].sh.rotation.set(-0.30 + Math.cos(clockT * 2.2) * 0.08, 0, 0.14);
     refs.midwife.arms[0].el.rotation.set(-0.4, 0, 0);
     refs.midwife.arms[1].el.rotation.set(-0.35, 0, 0);
 
     const nurseBusy = showPrc || showFfp || showCryst;
-    refs.nurse.torso.position.y = 0.44 + Math.sin(clockT * 2.9 + 2.2) * 0.010;
-    refs.nurse.head.rotation.y = nurseBusy ? -0.35 + Math.sin(clockT * 1.5) * 0.12 : Math.sin(clockT * 0.8) * 0.1;
+    refs.nurse.torso.position.y = 0.35 + Math.sin(clockT * 2.9 + 2.2) * 0.010;
+    refs.nurse.head.rotation.x = -0.06;
+    refs.nurse.head.rotation.y = nurseBusy ? -0.35 + Math.sin(clockT * 1.5) * 0.12 : Math.sin(clockT * 0.8) * 0.12;
+    refs.nurse.face.draw({ mood: 'focused', blink: ((clockT + 0.5) % 4.3) > 4.1 ? 1 : 0 });
     refs.nurse.arms[0].sh.rotation.set(nurseBusy ? -1.15 + Math.sin(clockT * 3) * 0.08 : -0.25, 0, -0.2);
     refs.nurse.arms[1].sh.rotation.set(-0.30, 0, 0.14);
 
@@ -1481,17 +1641,18 @@
       refs.obgyn.root.visible = true;
       obgynWalk = Math.min(1, obgynWalk + dt * 0.65);
       const sm = 1 - Math.pow(1 - obgynWalk, 3);
-      const obTargetX = inLitho ? 1.65 : 1.48;
-      const obTargetZ = inLitho ? 0.92 : 0.68;
+      const obTargetX = inLitho ? 1.65 : 1.44, obTargetZ = inLitho ? 0.92 : 0.18;
       refs.obgyn.root.position.x = 3.2 - sm * (3.2 - obTargetX);
-      refs.obgyn.root.position.z = 0.20 + sm * (obTargetZ - 0.20);
+      refs.obgyn.root.position.z = 0.18 + sm * (obTargetZ - 0.18);
       const walking = obgynWalk < 0.98;
       const wSwing = walking ? Math.sin(clockT * 9.5) : 0;
       refs.obgyn.legs[0].hip.rotation.x = wSwing * 0.35;
       refs.obgyn.legs[1].hip.rotation.x = -wSwing * 0.35;
-      refs.obgyn.torso.position.y = 0.44 + Math.abs(wSwing) * 0.02 + Math.sin(clockT * 2.2) * 0.008;
-      refs.obgyn.arms[0].sh.rotation.set(walking ? -wSwing * 0.3 : -0.30, 0, -0.10);
-      refs.obgyn.arms[1].sh.rotation.set(walking ? wSwing * 0.3 : -0.45, 0, 0.10);
+      refs.obgyn.torso.position.y = 0.35 + Math.abs(wSwing) * 0.02 + Math.sin(clockT * 2.2) * 0.008;
+      refs.obgyn.head.rotation.x = -0.08;
+      refs.obgyn.face.draw({ mood: 'calm', blink: ((clockT + 3.2) % 5.2) > 5.0 ? 1 : 0 });
+      refs.obgyn.arms[0].sh.rotation.set(walking ? -wSwing * 0.3 : -0.30, 0, -0.12);
+      refs.obgyn.arms[1].sh.rotation.set(walking ? wSwing * 0.3 : -0.45, 0, 0.12);
       refs.obgyn.arms[1].el.rotation.set(-0.55, 0, 0);
     } else {
       obgynWalk = 0;
@@ -1505,9 +1666,8 @@
         const btn = document.querySelector(`#bayHotLayer .hot[data-k="${k}"]`);
         if (!btn) continue;
         const v = hotAnchors[k].clone().project(camera);
-        if (v.z > 1) {
-          btn.style.opacity = '0';
-        } else {
+        if (v.z > 1) btn.style.opacity = '0';
+        else {
           btn.style.opacity = '1';
           btn.style.left = ((v.x * 0.5 + 0.5) * 100).toFixed(2) + '%';
           btn.style.top  = ((-v.y * 0.5 + 0.5) * 100).toFixed(2) + '%';
@@ -1601,13 +1761,10 @@
 
       const shell = $('#bayShell', el);
       const canvas = $('#bay3dCanvas', el);
-      if (!THREE) {
-        $('#bayStateTitle', el).textContent = 'WebGL / Three.js tidak termuat';
-        return;
-      }
+      if (!THREE) { $('#bayStateTitle', el).textContent = 'WebGL / Three.js tidak termuat'; return; }
 
       hotAnchors = {
-        abcde:   new THREE.Vector3(-0.78, 1.06, 0.14),
+        abcde:   new THREE.Vector3(-0.78, 1.08, 0.14),
         fundus:  new THREE.Vector3(-0.08, 0.96, 0.08),
         genital: new THREE.Vector3(0.46,  0.86, 0.18),
         iv:      new THREE.Vector3(-0.22, 0.88, 0.38)
@@ -1622,8 +1779,7 @@
       }
 
       canvas.addEventListener('pointerdown', e => {
-        camState.dragging = true;
-        camState.lx = e.clientX; camState.ly = e.clientY;
+        camState.dragging = true; camState.lx = e.clientX; camState.ly = e.clientY;
         canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
       });
       canvas.addEventListener('pointermove', e => {
@@ -1642,12 +1798,9 @@
       }, { passive: false });
 
       const syncProcCta = () => {
-        const cta = $('#bay3dProcCta', el);
-        const gs = $('#bay3dGoSpec', el);
-        const gk = $('#bay3dGoKbi', el);
+        const cta = $('#bay3dProcCta', el), gs = $('#bay3dGoSpec', el), gk = $('#bay3dGoKbi', el);
         if (!cta) return;
-        const showSpec = camState.preset === 'litho';
-        const showKbi  = camState.preset === 'kbi';
+        const showSpec = camState.preset === 'litho', showKbi = camState.preset === 'kbi';
         cta.classList.toggle('hidden', !showSpec && !showKbi);
         if (gs) gs.classList.toggle('hidden', !showSpec);
         if (gk) gk.classList.toggle('hidden', !showKbi);
@@ -1655,8 +1808,7 @@
 
       $$('[data-cam]', el).forEach(b => {
         b.onclick = () => {
-          const id = b.dataset.cam;
-          const p = CAM_PRESETS[id];
+          const id = b.dataset.cam, p = CAM_PRESETS[id];
           if (!p) return;
           camState.preset = id;
           camState.forceLitho = (id === 'litho');
@@ -1693,9 +1845,7 @@
       $('#bayStateDesc').textContent = vst.desc;
 
       const doneMap = { abcde: S.did.abcde, fundus: S.did.fundus, genital: S.did.genital, iv: S.did.iv };
-      $$('#bayHotLayer .hot').forEach(h => {
-        h.classList.toggle('done', doneMap[h.dataset.k] !== undefined);
-      });
+      $$('#bayHotLayer .hot').forEach(h => { h.classList.toggle('done', doneMap[h.dataset.k] !== undefined); });
 
       const drapeVal = Math.round(S.drape);
       const df = $('#bayDrapeFill');
