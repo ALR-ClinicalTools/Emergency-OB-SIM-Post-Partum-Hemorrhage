@@ -69,12 +69,14 @@
 
       <!-- PANEL B: TINDAKAN & OBAT (ACTIONS) -->
       <aside id="dock" class="m-panel" data-mpanel="actions">
+        <button class="m-back-bar" data-jump-tab="stage">← Kembali ke Ruang Resusitasi (Pasien)</button>
         <div class="dtabs" id="dtabs" role="tablist" aria-label="Kelompok tindakan"></div>
         <div id="actions"></div>
       </aside>
 
       <!-- PANEL C: TELEMETRI LENGKAP, MEOWS & BUNDEL E-MOTIVE (STATUS) -->
       <aside id="telemetry" class="m-panel" data-mpanel="status" aria-label="Tanda vital, MEOWS, dan E-MOTIVE">
+        <button class="m-back-bar" data-jump-tab="stage">← Kembali ke Ruang Resusitasi (Pasien)</button>
         <div class="rail-head">BUNDEL E-MOTIVE (TARGET ≤ 15 MENIT)</div>
         <section id="emotive" aria-label="Pelacak bundel E-MOTIVE"></section>
 
@@ -96,6 +98,7 @@
 
       <!-- PANEL D: DIAGNOSIS KERJA 4T & DEBRIEF OSCE (DX) -->
       <section id="mDxPanel" class="m-panel" data-mpanel="dx" aria-label="Diagnosis kerja 4T dan debrief OSCE">
+        <button class="m-back-bar" data-jump-tab="stage">← Kembali ke Ruang Resusitasi (Pasien)</button>
         <div class="dx m-dx-card">
           <div class="lbl">Diagnosis Kerja 4T (ketuk untuk tandai Positif / Negatif)</div>
           <div class="tees" id="tees"></div>
@@ -116,7 +119,7 @@
     <nav class="m-bottom-nav" aria-label="Navigasi utama mobile">
       <button class="m-nav-btn active" id="m-nav-stage" data-mtab="stage" aria-selected="true">
         <span class="m-nav-ico">🏥</span>
-        <span class="m-nav-lbl">Ruang</span>
+        <span class="m-nav-lbl">Pasien</span>
         <span class="m-nav-dot hidden" id="m-dot-stage"></span>
       </button>
       <button class="m-nav-btn" id="m-nav-actions" data-mtab="actions" aria-selected="false">

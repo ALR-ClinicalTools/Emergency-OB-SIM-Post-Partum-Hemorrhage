@@ -418,18 +418,27 @@
     }
   }
 
-  function fx(type, label, color) {
-    // Automatically jump to Ruang Resusitasi so bedside visual animations are immediately seen — EXCEPT when inside Inspekulo!
-    if (OBSIM.S && OBSIM.S.view !== 'bay' && OBSIM.S.view !== 'spec') {
-      setView('bay');
-    } else if (isMobileApp() && OBSIM.S && OBSIM.S.view !== 'spec') {
+  function returnToBay() {
+    if (!OBSIM.S) return;
+    if (OBSIM.S.view !== 'bay') {
+      OBSIM.S.view = 'bay';
+      renderView();
+      renderCoach();
+    }
+    if (isMobileApp()) {
       setMobileTab('stage');
     }
+  }
+
+  function fx(type, label, color) {
+    // Always re-orient clinician back to Ruang Resusitasi (patient view) on both Desktop & Mobile!
+    returnToBay();
     if (OBSIM.triggerBayFx) OBSIM.triggerBayFx(type, label, color);
   }
 
   function finding(title, html) {
-    if (isMobileApp()) setMobileTab('stage');
+    // Re-orient back to Ruang Resusitasi first so finding card appears right alongside the patient
+    returnToBay();
     const f = $('#finding');
     f.innerHTML = `<button class="x" aria-label="Tutup temuan">×</button><h4>${title}</h4>${html}`;
     f.classList.remove('hidden');
@@ -497,6 +506,7 @@
       ['Ya — nyatakan PPH dan mulai bundel MOTIVE sekarang', () => {
         const basis = triggerBasis() || 'penilaian klinis (perdarahan berlebihan)';
         mark('pph');
+        fx('pph', '🚨 PPH Dinyatakan · Bundel E-MOTIVE Aktif', '#ff646c');
         log(`PPH dinyatakan. Dasar: ${basis}.`, 'good');
         toast('PPH Dinyatakan', `Dasar: ${basis}. Selesaikan seluruh komponen MOTIVE dalam 15 menit.`, 'good');
       }],
@@ -521,12 +531,13 @@
   };
 
   function orderBlood(type, n, name) {
-    if (needIV()) return;
+    if (needIV()) return false;
     const S = OBSIM.S;
     const delay = S.did.mtp !== undefined ? 60 : 240;
     S.queue.push({ type, n, name, eta: S.t + delay });
     mark('blood');
     log(`${name} diminta, estimasi tiba dalam ${mmss(delay)}.`, 'warn');
+    return true;
   }
 
   const ACT = {
@@ -559,8 +570,12 @@
       if (S.labsAt === null) {
         spendActionTime('labs');
         S.labsAt = S.t + 120;
+        fx('labs', '🧪 Sampel Lab & Crossmatch Dikirim', '#58bef5');
         log('Sampel DPL, koagulasi, fibrinogen, dan crossmatch dikirim.', 'warn');
         toast('Sampel Lab Dikirim', 'Hasil tersedia setelah ±2 menit waktu simulasi.');
+      } else {
+        returnToBay();
+        toast('Menunggu Hasil Lab', 'Sampel sudah dikirim — majukan waktu +1 mnt untuk melihat hasil.');
       }
     },
     qbl() { setView('scale'); },
@@ -619,17 +634,20 @@
         }],
         ['10 IU IM', () => {
           S.oxTone = Math.max(S.oxTone, 0.18); mark('oxy'); spendActionTime('oxytocin');
+          fx('med', '💉 Oksitosin 10 IU IM', '#ffbd4a');
           if (S.did.iv !== undefined) toast('Akses IV Sudah Ada', 'Rute IV memberi onset lebih cepat pada PPH dengan jalur IV.');
           log('Oksitosin 10 IU IM diberikan.', 'warn');
         }],
         ['10 IU IV bolus cepat (< 10 detik)', () => {
           if (needIV()) return;
           S.oxTone = Math.max(S.oxTone, 0.20); S.bolusDip += 18; mark('oxy'); spendActionTime('oxytocin');
+          returnToBay();
           violate('Oksitosin 10 IU bolus IV cepat', 'Bolus IV cepat 10 IU memicu vasodilatasi hebat, hipotensi, dan iskemia miokard. E-MOTIVE: ≥ 2 menit; SOGC 431: bolus cepat maks 3 IU.');
         }],
         ['Drip rumatan 20 IU/1.000 mL saja tanpa dosis awal', () => {
           if (needIV()) return;
           S.oxTone = Math.max(S.oxTone, 0.10); mark('oxy'); spendActionTime('oxytocin');
+          fx('med', '💧 Oksitosin Drip Rumatan', '#ffbd4a');
           toast('Dosis Awal Belum Masuk', 'Rumatan saja terlalu lambat untuk PPH aktif.');
           log('Oksitosin drip tanpa dosis awal.', 'warn');
         }]
@@ -642,7 +660,7 @@
         const wait = S.did.txa + CFG.TXA_REPEAT_MIN_SEC - S.t;
         if (S.did.txa2 !== undefined) return toast('TXA Sudah 2 Dosis', 'Batas 2 dosis (1 g + 1 g) sudah tercapai.');
         if (wait > 0) return toast('Belum Waktunya Dosis Kedua', `Dosis kedua 1 g IV bila masih berdarah ≥ 30 menit setelah dosis pertama (sisa ${mmss(wait)}).`);
-        mark('txa2'); spendActionTime('txa'); log('Asam traneksamat 1 g IV dosis kedua diberikan.', 'good'); return;
+        mark('txa2'); spendActionTime('txa'); fx('med', '💉 TXA Dosis Ke-2 (1 g IV)', '#46dc8e'); log('Asam traneksamat 1 g IV dosis kedua diberikan.', 'good'); return;
       }
       choose('Asam Traneksamat (TXA)', 'Berikan ≤ 3 jam sejak persalinan.', [
         ['1 g IV selama 10 menit (WHO / E-MOTIVE)', () => {
@@ -672,11 +690,13 @@
         }],
         ['800 µg per rektal', () => {
           mark('miso'); S.feverT = S.t; S.misoPR = true; spendActionTime('miso');
+          fx('med', '💊 Misoprostol 800 µg Rektal', '#ffbd4a');
           toast('Rute Kurang Ideal', 'Rute rektal onsetnya lambat dan bioavailabilitas lebih rendah; SOGC tidak merekomendasikan rute rektal.');
           log('Misoprostol 800 µg per rektal (onset lambat).', 'warn');
         }],
         ['800 µg sublingual, ulang tiap 15 menit', () => {
           mark('miso'); S.feverT = S.t - 500; spendActionTime('miso');
+          returnToBay();
           violate('Misoprostol dosis berulang', 'Risiko hiperpireksia berat tanpa manfaat tambahan yang jelas.');
         }]
       ]);
@@ -778,6 +798,7 @@
         ['Isi 100 mL NaCl saja', () => {
           mark('ubt'); spendActionTime('ubt');
           S.ubtTone = (S.c.dx.tissue && !S.evac) ? 0 : 0.18;
+          fx('ubt', '🎈 UBT Diisi 100 mL (Kurang Optimal)', '#ffbd4a');
           toast('Volume Kurang', 'Umumnya butuh 300–500 mL agar dinding kavum terkompresi merata.');
           log('UBT diisi 100 mL (kurang optimal).', 'warn');
         }]
@@ -788,6 +809,7 @@
       const S = OBSIM.S;
       S.aortaOn = !S.aortaOn;
       if (S.aortaOn) { mark('aorta'); spendActionTime('aorta'); fx('aorta', '✋ Kompresi Aorta Abdominalis Aktif', '#ff646c'); }
+      else { returnToBay(); }
       log(S.aortaOn ? 'Kompresi aorta abdominalis aktif (pulsasi femoralis hilang).' : 'Kompresi aorta dilepas.', S.aortaOn ? 'good' : 'warn');
     },
 
@@ -828,10 +850,10 @@
       log('Protokol Transfusi Masif (MTP) diaktifkan (target rasio 1:1:1 atau 2:1:1).', 'warn');
       S.queue.forEach(q => { q.eta = Math.min(q.eta, S.t + 60); });
     },
-    prc()  { orderBlood('prc', 2, 'PRC 2 unit'); spendActionTime('prc'); fx('blood', '🩸 PRC 2 Unit Diminta', '#ff646c'); },
-    ffp()  { orderBlood('ffp', 2, 'FFP 2 unit'); spendActionTime('ffp'); fx('blood', '🟡 FFP 2 Unit Diminta', '#ffbd4a'); },
-    tc()   { orderBlood('tc', 1, 'Trombosit 1 dosis'); spendActionTime('tc'); fx('blood', '🟡 Trombosit Diminta', '#ffbd4a'); },
-    cryo() { orderBlood('cryo', 1, 'Kriopresipitat 10 unit'); spendActionTime('cryo'); fx('blood', '🟡 Kriopresipitat 10U Diminta', '#ffe066'); }
+    prc()  { if (!orderBlood('prc', 2, 'PRC 2 unit')) return; spendActionTime('prc'); fx('blood', '🩸 PRC 2 Unit Diminta', '#ff646c'); },
+    ffp()  { if (!orderBlood('ffp', 2, 'FFP 2 unit')) return; spendActionTime('ffp'); fx('blood', '🟡 FFP 2 Unit Diminta', '#ffbd4a'); },
+    tc()   { if (!orderBlood('tc', 1, 'Trombosit 1 dosis')) return; spendActionTime('tc'); fx('blood', '🟡 Trombosit Diminta', '#ffbd4a'); },
+    cryo() { if (!orderBlood('cryo', 1, 'Kriopresipitat 10 unit')) return; spendActionTime('cryo'); fx('blood', '🟡 Kriopresipitat 10U Diminta', '#ffe066'); }
   };
 
   function run(k) {
@@ -1647,7 +1669,12 @@
     /* Mobile navigation & settings drawer bindings */
     if (isMobileApp()) {
       $$('.m-nav-btn').forEach(b => { b.onclick = () => setMobileTab(b.dataset.mtab); });
-      $$('[data-jump-tab]').forEach(b => { b.onclick = () => setMobileTab(b.dataset.jumpTab); });
+      $$('[data-jump-tab]').forEach(b => {
+        b.onclick = () => {
+          if (b.dataset.jumpTab === 'stage') returnToBay();
+          else setMobileTab(b.dataset.jumpTab);
+        };
+      });
       const mq = $('#m-qbl'); if (mq) mq.onclick = () => setView('scale');
       const mm = $('#m-meows'); if (mm) mm.onclick = showMeows;
       const sheet = $('#mSheetBackdrop');
