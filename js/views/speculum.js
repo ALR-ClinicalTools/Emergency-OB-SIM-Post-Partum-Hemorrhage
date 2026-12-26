@@ -803,6 +803,7 @@
             <span><b>Spekulum Bivalve</b> · Kanan layar = kiri pasien (jam 3)</span>
           </div>
           <div class="spec-toolbar-btns">
+            ${OBSIM.setBay3dMode ? '<button class="sbtn" id="btnSpec3dBed" title="Lihat posisi pasien 3D dalam Litotomi di bed obstetri">🦵 Bed 3D Litotomi</button>' : ''}
             <button class="sbtn primary" id="btnSwab">Kasa Tekan / Usap</button>
             <button class="sbtn" id="btnWalk">Pasang Ring Forceps</button>
             <button class="sbtn warn" id="btnClamp">Klem Laserasi</button>
@@ -897,7 +898,17 @@
         ], 'Aturan emas menjahit robekan serviks: jahitan pertama WAJIB dimulai DI ATAS APEKS (ujung terdalam robekan) agar cabang arteri uterina yang tertarik ke atas ikut terikat dan tidak membentuk hematoma!');
       };
 
-      $('#btnSpecBack', el).onclick = () => api.setView('bay');
+      const b3d = $('#btnSpec3dBed', el);
+      if (b3d) {
+        b3d.onclick = () => {
+          OBSIM.setBay3dMode('litho');
+          api.setView('bay');
+        };
+      }
+      $('#btnSpecBack', el).onclick = () => {
+        if (OBSIM.setBay3dMode) OBSIM.setBay3dMode('suite');
+        api.setView('bay');
+      };
 
       $$('.spot', el).forEach(c => {
         const inspect = () => {

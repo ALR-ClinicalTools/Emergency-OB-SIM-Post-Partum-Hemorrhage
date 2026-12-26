@@ -567,6 +567,73 @@ button.em.ok { border-color: #2c7a56; animation: none; }
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+.bay3d-canvas {
+  image-rendering: auto !important;
+  cursor: grab;
+  touch-action: none;
+}
+.bay3d-canvas:active { cursor: grabbing; }
+.bay3d-cam-bar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  max-width: 56%;
+}
+.cam-btn {
+  background: rgba(9, 19, 32, 0.88);
+  border: 1px solid var(--line-hi);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+  transition: border-color 0.15s, background 0.15s;
+}
+.cam-btn:hover { border-color: var(--cyan); background: #16324d; }
+.cam-btn.active {
+  background: #173c56;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.bay3d-fx {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  background: rgba(8, 18, 30, 0.92);
+  border: 1.5px solid var(--cyan);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+.bay3d-proc-cta {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  gap: 8px;
+}
+.bay-state-pill.st-crit,
+.bay-state-pill.st-shock { border-color: var(--red); background: rgba(45, 16, 26, 0.9); }
+.bay-state-pill.st-crit b,
+.bay-state-pill.st-shock b { color: var(--red); }
+.bay-state-pill.st-ok { border-color: #2c7a56; background: rgba(14, 38, 34, 0.88); }
+.bay-state-pill.st-ok b { color: var(--green); }
 .bay-hotlayer {
   position: absolute;
   inset: 0;

@@ -1737,7 +1737,7 @@
   OBSIM.VIEWS = {};
   OBSIM.api = {
     log, toast, violate, mark, choose, finding,
-    chartedQbl, shockIndex, controlled, labsNow,
+    chartedQbl, shockIndex, controlled, labsNow, avpuNow,
     advanceTime, spendActionTime, actionSeconds, fmtDur,
     setView, renderView, renderDock, renderAll, run, modalOpen, boot
   };
