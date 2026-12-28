@@ -839,13 +839,31 @@
         void sp.getBBox();
         sp.classList.add('sweep');
         const wasFirst = S.spec.firstSwabDone === undefined;
+        const prevObs = S.spec.obscure ?? (S.spec.swab ? 0 : 1);
         S.spec.firstSwabDone = true;
         S.spec.swab = true;
         S.spec.obscure = 0;
+
+        // Add blood-soaked 10x10 cm surgical gauze swab (dry 5 g; Bose Slide 72 ≈ 35–58 mL) to cumulative QBL tray!
+        if (prevObs >= 0.30) {
+          S.swabCount = (S.swabCount || 0) + 1;
+          const dry = (OBSIM.DRY_WEIGHTS && OBSIM.DRY_WEIGHTS.gauze_10x10) ? OBSIM.DRY_WEIGHTS.gauze_10x10.dry : 5;
+          const soakedMl = Math.round(28 + Math.min(1, prevObs) * 28); // ~36–56 mL per soaked 10x10 cm swab
+          S.loss += soakedMl;
+          S.items.push({
+            id: 'sw' + S.swabCount,
+            name: `Kasa tindakan inspekulo #${S.swabCount} (10×10 cm)`,
+            dry,
+            wet: dry + soakedMl,
+            done: false,
+            isNew: true
+          });
+        }
+
         api.spendActionTime('spec_swab');
         api.log(wasFirst
-          ? 'Darah & bekuan ditekan/diusap dengan kasa (sponge stick); porsio mulut rahim & dinding vagina terpapar.'
-          : 'Kasa tekan / usap ulang dilakukan — genangan darah aktif dibersihkan sementara.');
+          ? 'Darah & bekuan ditekan/diusap dengan kasa 10×10 cm (masuk antrean Timbangan QBL); porsio & dinding vagina terpapar.'
+          : 'Kasa tekan / usap ulang dilakukan (kasa jenuh ditambahkan ke antrean Timbangan QBL).');
         if (wasFirst) {
           api.toast('Lapangan Terpapar', 'Telusuri pinggir mulut rahim (serviks) melingkar 360° dengan ring forceps, lalu periksa OUE, dinding vagina, dan perineum.');
         }

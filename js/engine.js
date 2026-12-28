@@ -234,10 +234,10 @@
     S.loss += d;
     S.drape += d * 0.8;
     S.linen += d * 0.2;
-    if (S.linen >= 65) {
+    if (S.linen >= 150) {
       S.linenN++;
       const dry = OBSIM.DRY_WEIGHTS.underpad.dry; // 68 g
-      S.items.push({ id: 'n' + S.linenN, name: `Underpad pengganti #${S.linenN}`, dry, wet: dry + Math.round(S.linen), done: false });
+      S.items.push({ id: 'n' + S.linenN, name: `Underpad pengganti #${S.linenN}`, dry, wet: dry + Math.round(S.linen), done: false, isNew: true });
       S.linen = 0;
       if (S.view === 'scale') S.redraw = true;
     }
@@ -468,8 +468,8 @@
       <h3>Kamus Cepat untuk Non-Obsgyn / Dokter Jaga</h3>
       <div class="tscroll"><table>
         <tr><th>Istilah</th><th>Arti Praktis di IGD / Ruang Bersalin</th></tr>
-        <tr><td><b>QBL</b></td><td><i>Quantitative Blood Loss</i> — jumlah darah terukur secara objektif: volume di <i>drape</i> berskala + (berat basah − berat kering linen, 1 g ≈ 1 mL). Jauh lebih akurat dibanding taksiran mata.</td></tr>
-        <tr><td><b>Drape Terkalibrasi</b></td><td>Kantong plastik penampung darah berskala mL (garis 300 &amp; 500 mL) yang dipasang di bawah bokong ibu segera setelah bayi lahir.</td></tr>
+        <tr><td><b>QBL</b></td><td><i>Quantitative Blood Loss</i> — pengukuran darah objektif &amp; kumulatif: volume <i>drape</i> berskala + gravimetri linen/kasa (bedside <b>1 g ≈ 1 mL</b>; eksak FIGO 2025 <b>Δberat ÷ 1,05</b> karena berat jenis darah <b>1,030–1,060 g/cm³</b>). Wajib bebas kontaminasi ketuban, urin, dan cairan bilas.</td></tr>
+        <tr><td><b>Drape Terkalibrasi</b></td><td>Kantong plastik penampung darah berskala mL (garis <b>300 mL Alert</b> &amp; <b>500 mL Action</b>) yang dipasang terlipat di bawah bokong dan baru dibuka segera setelah bayi &amp; air ketuban lahir.</td></tr>
         <tr><td><b>E-MOTIVE</b></td><td>Bundel WHO untuk PPH: <b>E</b>arly detection (deteksi dini) → <b>M</b>asase uterus, <b>O</b>ksitosin, <b>T</b>XA, <b>IV</b> cairan/darah, <b>E</b>xamine (kateter, jalan lahir, plasenta) &amp; Escalate dalam 15 menit.</td></tr>
         <tr><td><b>MEOWS</b></td><td><i>Modified Early Obstetric Warning System</i> — sistem peringatan dini ibu hamil/nifas. <b>1 merah</b> atau <b>2 kuning</b> wajib evaluasi dokter segera.</td></tr>
         <tr><td><b>4T</b></td><td>4 penyebab utama PPH: <b>Tone</b> (atonia/rahim lembek), <b>Trauma</b> (robekan serviks/vagina/perineum), <b>Tissue</b> (sisa plasenta/kotiledon), <b>Thrombin</b> (koagulopati/gangguan pembekuan).</td></tr>
@@ -479,10 +479,12 @@
         <tr><td><b>KBI</b></td><td>Kompresi Bimanual Interna — menjepit rahim di antara kepalan tangan dalam (di forniks anterior vagina) dan tangan luar di dinding perut (target 100–120 mmHg).</td></tr>
         <tr><td><b>UBT &amp; NASG</b></td><td><i>Uterine Balloon Tamponade</i> (balon kondom kateter diisi 300–500 mL NaCl di kavum uteri) &amp; <i>Non-pneumatic Anti-Shock Garment</i> (pembebat anti-syok untuk bridging/transfer).</td></tr>
       </table></div>
-      <h3>Trigger E-MOTIVE &amp; Acuan Berat Kering</h3>
+      <h3>Trigger E-MOTIVE, Acuan Berat Kering &amp; Kelas Perdarahan (Dr. Yudianto / FIGO 2025)</h3>
       <ul>
         <li>Trigger PPH: penilaian klinis, <b>atau</b> QBL ≥ 300 mL + vital abnormal (nadi &gt; 100, TDS &lt; 100, TDD &lt; 60, SI &gt; 1), <b>atau</b> QBL ≥ 500 mL.</li>
-        <li>Berat kering linen: pembalut bersalin <b>17 g</b> · underpad <b>68 g</b> · bengkok <b>141 g</b>.</li>
+        <li>Berat kering acuan (Slide 73–77 Dr. Yudianto &amp; FIGO): pembalut bersalin <b>17 g</b> (Gbr A 80 mL · Gbr B 150 mL) · underpad <b>68 g</b> (Gbr C 500 mL · Gbr D 750 mL) · baki ginjal/bengkok <b>141 g</b> (bekuan 50–100 mL · cair ½ penuh 300 mL · penuh 600 mL) · kasa 10×10 cm <b>5 g</b> (jenuh Bose ≈ 60 mL).</li>
+        <li>Berat jenis darah <b>1,030–1,060 g/cm³</b> (plasma 1,024–1,028 g/cm³); rumus eksak FIGO <b>Δberat ÷ 1,05</b> (praktis bedside <b>1 g ≈ 1 mL</b>).</li>
+        <li>EBV ibu hamil <b>100 mL/kgBB</b> (dewasa tidak hamil 70 mL/kgBB): Kelas 0 (&lt;500 mL / &lt;10%), Kelas 1 (500–1.000 mL / &lt;15%, <i>Alert Line</i>), Kelas 2 (1.200–1.500 mL / 20–25%, <i>Action Line</i>), Kelas 3 (1.800–2.100 mL / 30–35%), Kelas 4 (&gt;2.400 mL / &gt;40%).</li>
       </ul>
       <h3>Perbedaan Antar Pedoman</h3>
       <ul>${OBSIM.GUIDELINE_NOTES.map(n => `<li>${n}</li>`).join('')}</ul>
@@ -1144,11 +1146,12 @@
       return {
         tag: 'LANGKAH 1 · UKUR JUMLAH DARAH OBJEKTIF (QBL)',
         title: S.view === 'scale'
-          ? (!S.visual ? 'Geser perkiraan matamu lalu klik "Kunci Tebakan & Mulai Timbang QBL"' : 'Klik tombol "Timbang" pada setiap underpad, pembalut, dan bengkok!')
+          ? (!S.visual ? 'Amati 4 gambar di bawah, geser taksiran visualmu, lalu klik "Kunci Taksiran"' : 'Klik "⚖ Timbang" atau "⚖ Timbang Semua" untuk mencatat QBL objektif!')
           : 'Buka tab "Timbangan QBL" untuk mengukur jumlah darah secara objektif',
-        why: 'QBL (Quantitative Blood Loss) = isi kantong drape + (berat basah − berat kering linen; 1 g ≈ 1 mL). Taksiran mata sering meleset hingga 50%, padahal angka QBL menentukan pemicu E-MOTIVE.',
+        why: 'QBL kumulatif = isi drape (bebas ketuban/urin) + gravimetri linen/kasa (1 g ≈ 1 mL; ρ darah 1,05 g/mL). Taksiran mata sering underestimate 30–50% pada PPH berat.',
         view: 'scale',
-        btnText: S.view === 'scale' ? 'Lanjut Timbang di Layar' : 'Buka Timbangan QBL'
+        scaleScroll: S.view === 'scale' ? (!S.visual ? '#lockv' : '#weighAll, [data-w]') : null,
+        btnText: S.view === 'scale' ? (!S.visual ? 'Ke Tombol Kunci ↓' : 'Ke Tombol Timbang ↓') : 'Buka Timbangan QBL'
       };
     }
     // 2. Declare PPH (E-MOTIVE)
@@ -1375,6 +1378,18 @@
         btnText: 'Tandai 4T di Kanan Bawah'
       };
     }
+    // Cumulative QBL reminder if unweighed replacement pads / speculum swabs remain!
+    const unweighedNew = S.items.filter(i => !i.done);
+    if (unweighedNew.length > 0) {
+      return {
+        tag: 'QBL KUMULATIF · TIMBANG LINEN / KASA TAMBAHAN',
+        title: `Ada ${unweighedNew.length} item baru (kasa inspekulo / underpad pengganti) belum ditimbang di Timbangan QBL`,
+        why: 'Sesuai FIGO 2025, QBL wajib dicatat secara kumulatif seperti output urin — termasuk kasa tindakan dan linen pengganti selama perdarahan berlangsung.',
+        view: 'scale',
+        scaleScroll: S.view === 'scale' ? '#weighAll, [data-w]' : null,
+        btnText: S.view === 'scale' ? 'Ke Tombol Timbang ↓' : 'Buka Timbangan QBL'
+      };
+    }
     if (!controlled() || S.sbp < 90) {
       return {
         tag: 'STABILISASI HEMODINAMIK',
@@ -1455,6 +1470,14 @@
       if (g.doFinish) return finish('end');
       if (g.doWait) { advanceTime(60); log('Observasi & evaluasi ulang (+1 menit).'); renderAll(); return; }
       if (g.emId === 'em0') { declarePPH(); return; }
+      if (g.scaleScroll && S.view === 'scale') {
+        const tgt = $(g.scaleScroll, $('#view'));
+        if (tgt) {
+          tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          tgt.classList.add('coach-next');
+        }
+        return;
+      }
       if (g.view) { setView(g.view); renderCoach(); return; }
       if (g.highlight4T && isMobileApp()) { setMobileTab('dx'); return; }
       if (g.tab) {
@@ -1749,6 +1772,6 @@
     log, toast, violate, mark, choose, finding,
     chartedQbl, shockIndex, controlled, labsNow, avpuNow,
     advanceTime, spendActionTime, actionSeconds, fmtDur,
-    setView, renderView, renderDock, renderAll, run, modalOpen, boot
+    setView, renderView, renderDock, renderCoach, renderAll, run, modalOpen, boot
   };
 })(window);

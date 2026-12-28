@@ -1227,6 +1227,53 @@ button.em.ok { border-color: #2c7a56; animation: none; }
   background: #0c1726; border: 1px solid var(--line); border-radius: 8px; padding: 0.48em 0.75em;
 }
 .dryref b { color: var(--text); }
+.qbl-density-note {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  color: var(--cyan);
+  margin-top: 2px;
+}
+.qbl-ebv-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  background: #0d1d30;
+  border: 1px solid var(--line-hi);
+  border-left: 4px solid var(--green);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.85em;
+}
+.qbl-ebv-strip.warn { border-left-color: var(--amber); background: rgba(74, 52, 16, 0.35); }
+.qbl-ebv-strip.bad  { border-left-color: var(--red);   background: rgba(82, 20, 30, 0.40); }
+.qbl-cls-badge { color: var(--gold); }
+.qbl-si-tag { font-family: var(--mono); font-size: 0.92em; }
+.qbl-sop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  background: rgba(14, 34, 48, 0.72);
+  border: 1px solid rgba(77, 226, 226, 0.28);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.82em;
+  color: var(--text);
+}
+.qbl-new-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 189, 74, 0.20);
+  border: 1px solid var(--amber);
+  color: var(--gold);
+  font-size: 0.76em;
+  font-weight: 800;
+  vertical-align: middle;
+}
 input[type="range"] { width: 100%; accent-color: var(--gold); }
 
 /* ---------- Finding Card (non-blocking) & Toast ---------- */

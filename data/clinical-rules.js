@@ -38,12 +38,25 @@
   /* Actions that speed up (~30% faster) via parallel delegation after "Panggil bantuan" */
   OBSIM.PARALLEL_ACTIONS = ['iv', 'o2', 'foley', 'warmer', 'labs', 'cryst', 'oxytocin', 'txa'];
 
-  /* Reference dry weights — slide dr. Yudianto Budi Saroyo (RS Hermina Ciledug, 12 Mar 2025) */
+  /* Reference dry weights — slide dr. Yudianto Budi Saroyo (RS Hermina Ciledug, 12 Mar 2025) + FIGO 2025 */
   OBSIM.DRY_WEIGHTS = {
     maternity_pad: { label: 'Pembalut bersalin', dry: 17 },
     underpad:      { label: 'Underpad persalinan', dry: 68 },
-    kidney_dish:   { label: 'Bengkok (kidney dish)', dry: 141 }
+    kidney_dish:   { label: 'Bengkok (baki ginjal)', dry: 141 },
+    gauze_10x10:   { label: 'Kasa tindakan 10×10 cm', dry: 5 }
   };
+
+  /* Blood specific gravity — Slide 77 Dr. Yudianto (1.030–1.060 g/cm³) & FIGO 2025 Table 1 (1.05 g/mL) */
+  OBSIM.BLOOD_DENSITY = 1.05;
+
+  /* Obstetric Hemorrhage Classification — Slide 82 Dr. Yudianto (Benedetti / B-Lynch; EBV hamil = 100 mL/kgBB) */
+  OBSIM.QBL_CLASSES = [
+    { cls: 0, maxMl: 499,  pct: '< 10%',   line: 'Di bawah Alert Line', tone: 'good', desc: 'Kehilangan darah fisiologis — tetap pantau kumulatif' },
+    { cls: 1, maxMl: 1199, pct: '10–19%',  line: 'Alert Line (≥ 500 mL)', tone: 'warn', desc: 'Tanda klinis minimal — observasi ketat & aktifkan bundel awal' },
+    { cls: 2, maxMl: 1799, pct: '20–29%',  line: 'Action Line (≥ 1.200 mL)', tone: 'bad', desc: 'Takikardia, takipnea, ↓ urin, hipotensi postural — resusitasi aktif' },
+    { cls: 3, maxMl: 2399, pct: '30–39%',  line: 'Syok Nyata (≥ 1.800 mL)', tone: 'bad', desc: 'Hipotensi, akral dingin lembap — transfusi & kontrol sumber segera' },
+    { cls: 4, maxMl: 99999,pct: '≥ 40%',   line: 'Syok Berat (> 2.400 mL)', tone: 'bad', desc: 'Mortalitas tinggi (hingga 50%) bila tidak ditangani aktif segera' }
+  ];
 
   /* Trigger thresholds for declaring PPH (WHO/FIGO/ICM 2025) */
   OBSIM.PPH_TRIGGER = {
@@ -84,10 +97,12 @@
 
   OBSIM.SOURCES = [
     'Coomarasamy et al., Lancet 2026;408:83–92 (E-MOTIVE)',
+    'Begum et al., Int J Gynecol Obstet 2025;171:933–950 (FIGO Objective Blood Loss)',
+    'Bose P, Regan F, Paterson-Brown S, BJOG 2006;113:919–924 (Pictorial EBL)',
     'SOGC Clinical Practice Guideline No. 431 (2022)',
     'Tasillo & Healy, Emerg Med Clin N Am 2026;44:745–757',
     'Clinical Advisor, Postpartum Hemorrhage chapter',
-    'dr. Yudianto Budi Saroyo, Estimasi Perdarahan & MEOWS, RS Hermina Ciledug, 12 Maret 2025'
+    'Dr. dr. Yudianto Budi Saroyo, Sp.OG, Subsp. K.Fm, MPH — Estimasi Jumlah Perdarahan & MEOWS, RS Hermina Ciledug, 12 Maret 2025'
   ];
 
   /* 3 Polished Core Cases (covering all 4Ts: Tone, Trauma, Tissue, Thrombin) */
@@ -169,11 +184,11 @@
       rate: 92,
       hr: 134, sbp: 78, dbp: 44, rr: 28, spo2: 91, temp: 35.8, avpu: 'V',
       loss0: 1050,
-      drape0: 720,
+      drape0: 380,
       items: [
-        { name: 'Underpad rujukan #1', dry: 68, wet: 248 },
-        { name: 'Pembalut bersalin (2 lbr)', dry: 34, wet: 104 },
-        { name: 'Bengkok rujukan', dry: 141, wet: 221 }
+        { name: 'Underpad rujukan #1', dry: 68, wet: 468 },
+        { name: 'Pembalut bersalin (2 lbr)', dry: 34, wet: 204 },
+        { name: 'Bengkok rujukan + bekuan', dry: 141, wet: 241 }
       ],
       hb: 6.4, plt: 58, fib: 92,
       w: { tone: 0.55, thrombin: 0.45 },
