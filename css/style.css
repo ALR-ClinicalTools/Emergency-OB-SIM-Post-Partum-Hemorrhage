@@ -78,7 +78,7 @@ header.topbar {
   opacity: 0.85;
   letter-spacing: 0.04em;
 }
-.pt-meta { min-width: 0; flex: 1 1 190px; }
+.pt-meta { min-width: 0; flex: 1 1 120px; }
 .pt-meta b { display: block; font-size: 13.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-meta span { color: var(--muted); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -120,14 +120,14 @@ header.topbar {
   vertical-align: middle;
 }
 
-.hdr-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+.hdr-btns { display: flex; gap: 4px; flex-wrap: nowrap; }
 .hbtn {
   border: 1px solid var(--line);
   background: var(--panel2);
   border-radius: 7px;
-  padding: 5px 9px;
+  padding: 4px 7.5px;
   font-weight: 650;
-  font-size: 12px;
+  font-size: 11.5px;
   white-space: nowrap;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -310,46 +310,44 @@ button.em.ok { border-color: #2c7a56; animation: none; }
 }
 .coach-go:hover { filter: brightness(1.08); }
 
-/* Highlight pulse + cute bouncing mini pointer arrow on recommended action/tab in Learning Mode */
+/* High-visibility golden-cyan glowing box + area halo + floating pointer for Super-Beginner Learning Mode */
+.coach-zone {
+  border-color: rgba(251, 191, 36, 0.72) !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.22), 0 0 22px rgba(77, 226, 226, 0.18), inset 0 0 18px rgba(251, 191, 36, 0.08) !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
 .coach-next {
   position: relative;
-  border-color: var(--cyan) !important;
-  box-shadow: 0 0 0 2px rgba(77, 226, 226, 0.35), inset 0 0 12px rgba(77, 226, 226, 0.14);
-  animation: coachPulse 1.8s infinite;
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.65), 0 0 18px rgba(77, 226, 226, 0.72), inset 0 0 14px rgba(253, 224, 71, 0.22) !important;
+  animation: coachPulse 1.35s ease-in-out infinite !important;
+  z-index: 4;
+}
+.views button.coach-next,
+.dtabs button.coach-next,
+.m-nav-btn.coach-next {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.28), rgba(77, 226, 226, 0.24)) !important;
+  color: #fffbeb !important;
+  font-weight: 850 !important;
 }
 .act.coach-next, .opt.coach-best {
   position: relative;
-  padding-left: 34px;
-  border-color: var(--cyan) !important;
-  background: linear-gradient(90deg, rgba(20, 62, 74, 0.92), rgba(22, 44, 68, 0.92)) !important;
+  padding-left: 38px;
+  border-color: #fde047 !important;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.26), rgba(20, 66, 82, 0.94)) !important;
 }
 .act.coach-next::before, .opt.coach-best::before {
   content: '➜';
   position: absolute;
-  left: 10px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
-  color: #ffe66d;
-  font-size: 16px;
+  color: #fde047;
+  font-size: 18px;
   font-weight: 900;
-  text-shadow: 0 0 8px rgba(77, 226, 226, 0.9), 0 2px 3px rgba(0, 0, 0, 0.7);
-  animation: cuteBounceX 0.75s ease-in-out infinite;
+  text-shadow: 0 0 10px rgba(253, 224, 71, 0.95), 0 0 16px rgba(77, 226, 226, 0.85), 0 2px 3px rgba(0, 0, 0, 0.85);
+  animation: cuteBounceX 0.72s ease-in-out infinite;
   pointer-events: none;
-}
-.dtabs button.coach-next::after,
-.views button.coach-next::after,
-#em0.coach-next::after {
-  content: '▼';
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #ffe66d;
-  font-size: 11px;
-  text-shadow: 0 0 6px rgba(77, 226, 226, 0.95), 0 1px 2px #000;
-  animation: cuteBounceY 0.75s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 9;
 }
 .coach-best-tag {
   display: inline-block;
@@ -359,22 +357,197 @@ button.em.ok { border-color: #2c7a56; animation: none; }
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.04em;
-  background: var(--cyan);
-  color: #052026;
+  background: #fde047;
+  color: #1c1202;
   vertical-align: middle;
 }
 @keyframes cuteBounceX {
   0%, 100% { transform: translate(0, -50%); }
-  50% { transform: translate(5px, -50%); }
-}
-@keyframes cuteBounceY {
-  0%, 100% { transform: translate(-50%, 0); }
-  50% { transform: translate(-50%, 4px); }
+  50% { transform: translate(6px, -50%); }
 }
 @keyframes coachPulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(77, 226, 226, 0.42); }
-  50% { box-shadow: 0 0 0 5px rgba(77, 226, 226, 0.12); }
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.78), 0 0 18px rgba(77, 226, 226, 0.72), inset 0 0 14px rgba(253, 224, 71, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(253, 224, 71, 0.3), 0 0 28px rgba(253, 224, 71, 0.88), inset 0 0 20px rgba(77, 226, 226, 0.28);
+  }
 }
+
+/* ---------- Viewport-Level Floating Glowing Pointer (never clipped by overflow) ---------- */
+.coach-pointer {
+  position: fixed;
+  z-index: 65;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+}
+.coach-pointer.hidden { display: none !important; }
+.coach-pointer.dir-down { flex-direction: column; }
+.coach-pointer.dir-up { flex-direction: column-reverse; }
+.coach-pointer.dir-right { flex-direction: row; }
+.coach-pointer.dir-left { flex-direction: row-reverse; }
+.coach-pointer-pill {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1002;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #fffbeb;
+  white-space: nowrap;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.75);
+}
+.coach-pointer-arrow {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.coach-pointer.dir-down .coach-pointer-arrow { animation: ptrBobDown 0.75s ease-in-out infinite; }
+.coach-pointer.dir-up .coach-pointer-arrow { animation: ptrBobUp 0.75s ease-in-out infinite; }
+.coach-pointer.dir-right .coach-pointer-arrow { animation: ptrBobRight 0.75s ease-in-out infinite; }
+.coach-pointer.dir-left .coach-pointer-arrow { animation: ptrBobLeft 0.75s ease-in-out infinite; }
+@keyframes ptrBobDown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@keyframes ptrBobUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes ptrBobRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@keyframes ptrBobLeft { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+
+/* ---------- Beginner Interactive Spotlight Panel Tour ---------- */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: auto;
+}
+.tour-overlay.hidden { display: none !important; }
+.tour-spot {
+  position: fixed;
+  border-radius: 12px;
+  border: 2.5px solid #fde047;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.78), 0 0 28px rgba(253, 224, 71, 0.75), inset 0 0 18px rgba(77, 226, 226, 0.2);
+  pointer-events: none;
+  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1), top 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1), height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tourSpotGlow 1.8s ease-in-out infinite;
+}
+@keyframes tourSpotGlow {
+  0%, 100% { box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.78), 0 0 22px rgba(253, 224, 71, 0.65), inset 0 0 14px rgba(77, 226, 226, 0.16); }
+  50% { box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.78), 0 0 38px rgba(253, 224, 71, 0.95), inset 0 0 22px rgba(77, 226, 226, 0.28); }
+}
+.tour-card {
+  position: fixed;
+  width: min(370px, calc(100vw - 24px));
+  background: linear-gradient(180deg, #10243a, #0b1829);
+  border: 2px solid #fde047;
+  border-radius: 13px;
+  padding: 14px 16px;
+  color: #f1f5f9;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 24px rgba(253, 224, 71, 0.28);
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), top 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 98;
+}
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.tour-badge {
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fde047;
+  background: rgba(253, 224, 71, 0.14);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tour-skip {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.tour-skip:hover { color: #fff; border-color: #94a3b8; }
+.tour-title {
+  font-size: 16.5px;
+  font-weight: 850;
+  color: #fff;
+  margin-bottom: 6px;
+  line-height: 1.28;
+}
+.tour-body {
+  font-size: 13px;
+  color: #dbeafe;
+  line-height: 1.48;
+}
+.tour-body ul {
+  margin: 7px 0 2px 16px;
+  padding: 0;
+}
+.tour-body li {
+  margin-bottom: 4px;
+}
+.tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+}
+.tour-dots {
+  display: flex;
+  gap: 5px;
+}
+.tour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: all 0.2s ease;
+}
+.tour-dot.active {
+  width: 20px;
+  background: #fde047;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.85);
+}
+.tour-btns {
+  display: flex;
+  gap: 6px;
+}
+.tour-btn {
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: #e2e8f0;
+}
+.tour-btn:hover { filter: brightness(1.12); }
+.tour-btn.primary {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1002;
+  border-color: #fffbeb;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.45);
+}
+.tour-btn.hidden { display: none; }
 
 /* ---------- Stage Column (TALL CENTER STAGE — Flex column so stage expands cleanly when Coach Bar hides!) ---------- */
 #left {

@@ -376,10 +376,12 @@
     const b = v.querySelector('button');
     if (b) b.focus({ preventScroll: true });
     v.firstChild.scrollTop = 0;
+    if (typeof syncCoachPointer === 'function') syncCoachPointer();
   }
   function closeModal() {
     $('#veil').classList.add('hidden');
     $('#app').inert = false;
+    if (typeof syncCoachPointer === 'function') requestAnimationFrame(syncCoachPointer);
   }
   const modalOpen = () => !$('#veil').classList.contains('hidden');
 
@@ -416,6 +418,7 @@
         if (OBSIM.S) updateView();
       });
     }
+    if (OBSIM.S) renderCoach();
   }
 
   function returnToBay() {
@@ -1408,11 +1411,310 @@
     };
   }
 
+  /* ---------- Viewport-Level Glowing Floating Pointer & Beginner Panel Tour ---------- */
+  let activeCoachTarget = null;
+  let activeCoachLabel = 'KLIK DI SINI';
+  let tourIdx = -1;
+  const TOUR_STORAGE_KEY = 'obsim_tour_done_v1';
+
+  const tourOpen = () => {
+    const ov = $('#tourOverlay');
+    return !!(ov && !ov.classList.contains('hidden'));
+  };
+
+  function ensureCoachPointer() {
+    let p = $('#coachPointer');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'coachPointer';
+      p.className = 'coach-pointer hidden';
+      p.setAttribute('aria-hidden', 'true');
+      p.innerHTML = '<span class="coach-pointer-pill"></span><span class="coach-pointer-arrow"></span>';
+      document.body.appendChild(p);
+    }
+    return p;
+  }
+
+  function pointerArrowSvg(dir) {
+    const rot = dir === 'down' ? 0 : dir === 'up' ? 180 : dir === 'right' ? -90 : 90;
+    return `<svg viewBox="0 0 24 24" width="22" height="22" style="transform:rotate(${rot}deg)">
+      <path d="M12 2 L12 16 M5 11 L12 20 L19 11" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12 2 L12 16 M5 11 L12 20 L19 11" fill="none" stroke="#fffbeb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function syncCoachPointer() {
+    const p = ensureCoachPointer();
+    const S = OBSIM.S;
+    if (!S || !S.learningMode || S.over || modalOpen() || tourOpen() || !activeCoachTarget || !document.body.contains(activeCoachTarget)) {
+      p.classList.add('hidden');
+      return;
+    }
+    const r = activeCoachTarget.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) {
+      p.classList.add('hidden');
+      return;
+    }
+
+    let dir = 'down';
+    if (!isMobileApp() && activeCoachTarget.closest('#telemetry') && (vw - r.right) > 150) {
+      dir = 'left'; // sit to the right of left rail, point left into box
+    } else if (!isMobileApp() && activeCoachTarget.closest('#dock') && r.left > 165) {
+      dir = 'right'; // sit to the left of right rail, point right into box
+    } else if (!isMobileApp() && activeCoachTarget.closest('#views')) {
+      const stageCol = $('#left');
+      const sr = stageCol ? stageCol.getBoundingClientRect() : null;
+      if (sr && (sr.right - r.right) > 132) {
+        dir = 'left'; // sit cleanly in open space to the right of view tabs, zero overlap with Coach Bar!
+      } else if (r.top > 56) {
+        dir = 'down'; // sit above tab so Coach Bar text below stays 100% readable
+      } else {
+        dir = 'up';
+      }
+    } else if (r.top < 70) {
+      dir = 'up'; // sit below top header buttons, point up
+    } else if (r.bottom > vh - 85) {
+      dir = 'down'; // sit above bottom bar, point down
+    } else {
+      dir = 'down';
+    }
+
+    p.className = `coach-pointer dir-${dir}`;
+    p.querySelector('.coach-pointer-pill').textContent = activeCoachLabel || 'KLIK DI SINI';
+    p.querySelector('.coach-pointer-arrow').innerHTML = pointerArrowSvg(dir);
+    p.classList.remove('hidden');
+
+    const pr = p.getBoundingClientRect();
+    const pw = Math.ceil(pr.width) || 120;
+    const ph = Math.ceil(pr.height) || 44;
+    let left = 0, top = 0;
+    if (dir === 'down') {
+      left = r.left + r.width / 2 - pw / 2;
+      top = r.top - ph - 6;
+    } else if (dir === 'up') {
+      left = r.left + r.width / 2 - pw / 2;
+      top = r.bottom + 6;
+    } else if (dir === 'right') {
+      left = r.left - pw - 8;
+      top = r.top + r.height / 2 - ph / 2;
+    } else {
+      left = r.right + 8;
+      top = r.top + r.height / 2 - ph / 2;
+    }
+    left = clamp(left, 8, Math.max(8, vw - pw - 8));
+    top = clamp(top, 8, Math.max(8, vh - ph - 8));
+    p.style.left = Math.round(left) + 'px';
+    p.style.top = Math.round(top) + 'px';
+  }
+
+  function getTourSteps() {
+    if (isMobileApp()) {
+      return [
+        {
+          sel: '.m-vitals-strip',
+          badge: 'LANGKAH 1 / 4 · PANEL ATAS',
+          title: 'Monitor TTV, QBL & MEOWS Real-Time',
+          body: 'Baris atas ini selalu terlihat di layar untuk memantau <b>Nadi, TD, SpO₂, Shock Index (SI), QBL, dan MEOWS</b>. Ketuk kotak <b>QBL</b> untuk menimbang darah atau <b>MEOWS</b> untuk melihat ambang peringatan dini.'
+        },
+        {
+          sel: '#left',
+          badge: 'LANGKAH 2 / 4 · LAYAR UTAMA',
+          title: 'Ruang Resusitasi & 5 Tab Prosedur',
+          body: 'Di sini Anda melihat kondisi pasien secara langsung. Geser tab di bagian atas untuk membuka <b>Inspekulo 360°</b>, <b>KBI</b>, <b>POCUS/USG</b>, atau <b>Timbangan QBL</b>.'
+        },
+        {
+          sel: '.m-bottom-nav',
+          badge: 'LANGKAH 3 / 4 · NAVIGASI BAWAH',
+          title: '4 Panel Utama (Pasien, Aksi, E-MOTIVE, 4T)',
+          body: 'Gunakan 4 tombol bawah ini untuk berpindah cepat:<ul><li><b>🏥 Pasien:</b> Ruang resusitasi & prosedur</li><li><b>⚡ Aksi:</b> Periksa, Obat, Tindakan, &amp; Cairan/Darah</li><li><b>📊 E-MOTIVE:</b> Checklist 6 komponen bundel ≤ 15 mnt</li><li><b>🎯 4T / OSCE:</b> Tandai diagnosis 4T &amp; akhiri kasus</li></ul>'
+        },
+        {
+          sel: '#coachBar',
+          badge: 'LANGKAH 4 / 4 · MODE BELAJAR',
+          title: 'Ikuti Kotak Menyala & Panah Pemandu!',
+          body: 'Saat <b>Mode Belajar</b> aktif, tombol atau tab berikutnya akan <b>menyala kuning-cyan disertai panah melompat</b>. Bila sudah mahir dan ingin latihan ujian mandiri, matikan lewat menu <b>⚙ → Belajar: ON</b>.'
+        }
+      ];
+    }
+    return [
+      {
+        sel: '#telemetry',
+        badge: 'LANGKAH 1 / 4 · PANEL KIRI',
+        title: 'Monitor Pasien, QBL & Bundel E-MOTIVE',
+        body: 'Panel kiri adalah pusat pemantauan kondisi ibu secara <i>real-time</i>:<ul><li><b>Tanda Vital &amp; Shock Index:</b> Berubah dinamis sesuai laju perdarahan</li><li><b>MEOWS &amp; QBL:</b> Klik untuk tabel skor peringatan atau buka Timbangan QBL</li><li><b>Bundel E-MOTIVE:</b> 6 checklist wajib tuntas dalam <b>15 menit</b></li></ul>'
+      },
+      {
+        sel: '#left',
+        badge: 'LANGKAH 2 / 4 · LAYAR TENGAH',
+        title: 'Ruang Resusitasi & 5 Tab Prosedur',
+        body: 'Panggung utama tempat Anda mengamati pasien &amp; tim medis. Gunakan <b>5 tab di bagian atas</b> untuk berpindah antara <b>Ruang Resusitasi</b>, <b>Inspekulo 360°</b>, <b>KBI</b>, <b>POCUS / USG</b>, dan <b>Timbangan QBL</b>.'
+      },
+      {
+        sel: '#dock',
+        badge: 'LANGKAH 3 / 4 · PANEL KANAN',
+        title: 'Panel Aksi Klinis, Obat & Diagnosis 4T',
+        body: 'Semua keputusan medis Anda dieksekusi di sisi kanan:<ul><li><b>4 Tab Aksi:</b> <i>Periksa</i>, <i>Obat</i> (uterotonika &amp; TXA), <i>Tindakan</i>, dan <i>Cairan/Darah</i></li><li><b>Kanan Bawah:</b> Tandai <b>Diagnosis Kerja 4T</b> (+/−) dan klik tombol merah untuk <b>Debrief OSCE</b></li></ul>'
+      },
+      {
+        sel: '#coachBar',
+        badge: 'LANGKAH 4 / 4 · MODE BELAJAR',
+        title: 'Ikuti Area Menyala & Panah Melompat!',
+        body: 'Untuk pemain baru, <b>Mode Belajar</b> akan menyalakan kotak/tombol target dengan <b>cahaya kuning-cyan &amp; panah pemandu</b> di setiap langkah. Kapan pun siap simulasi mandiri (OSCE), klik <b>🎓 Belajar: ON</b> di kanan atas untuk mematikannya.'
+      }
+    ];
+  }
+
+  function ensureTourOverlay() {
+    let ov = $('#tourOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'tourOverlay';
+      ov.className = 'tour-overlay hidden';
+      ov.innerHTML = `<div class="tour-spot" id="tourSpot"></div>
+        <div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-label="Tur pengenalan panel">
+          <div class="tour-head">
+            <span class="tour-badge" id="tourBadge"></span>
+            <button class="tour-skip" id="tourSkip">Lewati</button>
+          </div>
+          <div class="tour-title" id="tourTitle"></div>
+          <div class="tour-body" id="tourBody"></div>
+          <div class="tour-foot">
+            <div class="tour-dots" id="tourDots"></div>
+            <div class="tour-btns">
+              <button class="tour-btn" id="tourPrev">← Kembali</button>
+              <button class="tour-btn primary" id="tourNext">Lanjut →</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(ov);
+      $('#tourSkip').onclick = () => closePanelTour(true);
+      $('#tourPrev').onclick = () => { if (tourIdx > 0) { tourIdx--; positionTourStep(); } };
+      $('#tourNext').onclick = () => {
+        const steps = getTourSteps();
+        if (tourIdx < steps.length - 1) { tourIdx++; positionTourStep(); }
+        else closePanelTour(true);
+      };
+      ov.onclick = e => { if (e.target === ov) closePanelTour(true); };
+      window.addEventListener('keydown', e => {
+        if (!tourOpen()) return;
+        if (e.key === 'Escape') closePanelTour(true);
+        else if (e.key === 'ArrowRight' || e.key === 'Enter') $('#tourNext').click();
+        else if (e.key === 'ArrowLeft' && tourIdx > 0) $('#tourPrev').click();
+      });
+    }
+    return ov;
+  }
+
+  function positionTourStep() {
+    const ov = ensureTourOverlay();
+    const steps = getTourSteps();
+    if (tourIdx < 0 || tourIdx >= steps.length) return closePanelTour(true);
+    const st = steps[tourIdx];
+    const target = $(st.sel);
+    const spot = $('#tourSpot'), card = $('#tourCard');
+    const vw = window.innerWidth, vh = window.innerHeight;
+
+    $('#tourBadge').textContent = st.badge;
+    $('#tourTitle').textContent = st.title;
+    $('#tourBody').innerHTML = st.body;
+    $('#tourDots').innerHTML = steps.map((_, i) => `<span class="tour-dot${i === tourIdx ? ' active' : ''}"></span>`).join('');
+    $('#tourPrev').classList.toggle('hidden', tourIdx === 0);
+    $('#tourNext').textContent = tourIdx === steps.length - 1 ? 'Mulai Resusitasi 🚀' : 'Lanjut →';
+
+    ov.classList.remove('hidden');
+    syncCoachPointer();
+
+    const pad = 5;
+    let r = target ? target.getBoundingClientRect() : { left: vw * 0.2, top: vh * 0.2, width: vw * 0.6, height: vh * 0.4, right: vw * 0.8, bottom: vh * 0.6 };
+    if (r.width < 10 || r.height < 10) {
+      r = { left: vw * 0.15, top: vh * 0.15, width: vw * 0.7, height: 80, right: vw * 0.85, bottom: vh * 0.15 + 80 };
+    }
+    const sx = Math.max(4, r.left - pad);
+    const sy = Math.max(4, r.top - pad);
+    const sw = Math.min(vw - sx - 4, r.width + pad * 2);
+    const sh = Math.min(vh - sy - 4, r.height + pad * 2);
+    spot.style.left = Math.round(sx) + 'px';
+    spot.style.top = Math.round(sy) + 'px';
+    spot.style.width = Math.round(sw) + 'px';
+    spot.style.height = Math.round(sh) + 'px';
+
+    const cw = card.offsetWidth || Math.min(370, vw - 24);
+    const ch = card.offsetHeight || 220;
+    let cl = (vw - cw) / 2, ct = (vh - ch) / 2;
+
+    if (!isMobileApp()) {
+      if (st.sel === '#telemetry' && (vw - (sx + sw)) > cw + 24) {
+        cl = sx + sw + 18;
+        ct = clamp(sy + 48, 16, vh - ch - 16);
+      } else if (st.sel === '#dock' && sx > cw + 24) {
+        cl = sx - cw - 18;
+        ct = clamp(sy + 48, 16, vh - ch - 16);
+      } else if (st.sel === '#coachBar') {
+        cl = clamp(sx + sw / 2 - cw / 2, 16, vw - cw - 16);
+        ct = clamp(sy + sh + 16, 16, vh - ch - 16);
+      } else {
+        // Center stage (#left): place callout nicely inside bottom-center or right overlay without blocking view tabs
+        cl = clamp(sx + sw / 2 - cw / 2, 16, vw - cw - 16);
+        ct = clamp(sy + sh - ch - 28, 72, vh - ch - 16);
+      }
+    } else {
+      cl = Math.max(12, (vw - cw) / 2);
+      if (sy + sh + ch + 18 < vh) ct = sy + sh + 14;
+      else if (sy - ch - 18 > 8) ct = sy - ch - 14;
+      else ct = clamp((vh - ch) / 2, 12, vh - ch - 12);
+    }
+    card.style.left = Math.round(cl) + 'px';
+    card.style.top = Math.round(ct) + 'px';
+  }
+
+  function startPanelTour(force) {
+    if (!force) {
+      try {
+        if (localStorage.getItem(TOUR_STORAGE_KEY) === '1') return;
+      } catch (e) {}
+    }
+    if (isMobileApp()) setMobileTab('stage');
+    if (OBSIM.S && !OBSIM.S.learningMode && force) {
+      OBSIM.S.learningMode = true;
+      renderCoach();
+    }
+    tourIdx = 0;
+    positionTourStep();
+  }
+
+  function closePanelTour(saveDone) {
+    const ov = $('#tourOverlay');
+    if (ov) ov.classList.add('hidden');
+    tourIdx = -1;
+    if (saveDone) {
+      try { localStorage.setItem(TOUR_STORAGE_KEY, '1'); } catch (e) {}
+    }
+    requestAnimationFrame(syncCoachPointer);
+  }
+
+  function maybeAutoTour() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('notour') === '1') return;
+    if (!OBSIM.S || !OBSIM.S.learningMode || modalOpen()) return;
+    try {
+      if (localStorage.getItem(TOUR_STORAGE_KEY) === '1') return;
+    } catch (e) {}
+    setTimeout(() => {
+      if (OBSIM.S && OBSIM.S.learningMode && !modalOpen() && !OBSIM.S.over) {
+        startPanelTour(false);
+      }
+    }, 260);
+  }
+
   function renderCoach() {
     const S = OBSIM.S, bar = $('#coachBar');
     if (!bar || !S) return;
-    // Clear previous highlights
+    // Clear previous highlights & zone halos
     $$('.coach-next').forEach(el => el.classList.remove('coach-next'));
+    $$('.coach-zone').forEach(el => el.classList.remove('coach-zone'));
+    activeCoachTarget = null;
+    activeCoachLabel = 'KLIK DI SINI';
 
     const btnLearn = $('#learnBtn');
     if (btnLearn) {
@@ -1422,11 +1724,12 @@
 
     if (!S.learningMode || S.over) {
       bar.classList.add('hidden');
+      syncCoachPointer();
       return;
     }
 
     const g = getCoachGuidance();
-    if (!g) { bar.classList.add('hidden'); return; }
+    if (!g) { bar.classList.add('hidden'); syncCoachPointer(); return; }
 
     bar.classList.remove('hidden');
     bar.innerHTML = `
@@ -1437,23 +1740,71 @@
       </div>
       <button class="coach-go" id="coachGoBtn">${g.btnText || 'Arahkan'}</button>`;
 
-    // Apply visual highlight pulse to the exact target control
-    if (g.emId) { const e = $('#' + g.emId); if (e) e.classList.add('coach-next'); }
-    if (g.view && S.view !== g.view) {
-      const vt = $(`#views button[data-v="${g.view}"]`);
-      if (vt) vt.classList.add('coach-next');
-    }
-    if (g.tab) {
-      if (S.tab !== g.tab) {
-        const dt = $(`#dtabs button[data-tab="${g.tab}"]`);
-        if (dt) dt.classList.add('coach-next');
-      } else if (g.actionKey) {
-        const ab = $(`#actions button[data-k="${g.actionKey}"]`);
-        if (ab) ab.classList.add('coach-next');
+    const markTarget = (el, label, zoneSel) => {
+      if (!el) return;
+      el.classList.add('coach-next');
+      if (!activeCoachTarget) {
+        activeCoachTarget = el;
+        activeCoachLabel = label || 'KLIK DI SINI';
+      }
+      if (zoneSel) {
+        const z = typeof zoneSel === 'string' ? $(zoneSel) : zoneSel;
+        if (z) z.classList.add('coach-zone');
+      }
+    };
+
+    const curMTab = isMobileApp() ? document.body.dataset.mtab : null;
+
+    // Apply vivid glowing target + zone halo + floating arrow target
+    if (g.emId) {
+      if (isMobileApp() && curMTab !== 'status') {
+        markTarget($('#m-nav-status'), 'BUKA E-MOTIVE', '.m-bottom-nav');
+      } else {
+        markTarget($('#' + g.emId), 'NYATAKAN PPH', '#emotive');
       }
     }
-    if (g.highlight4T) { const dx = $('.dx'); if (dx) dx.classList.add('coach-next'); }
-    if (g.doFinish) { const eb = $('#endBtn'); if (eb) eb.classList.add('coach-next'); }
+    if (g.view && S.view !== g.view) {
+      if (isMobileApp() && curMTab !== 'stage') {
+        markTarget($('#m-nav-stage'), 'BUKA PASIEN', '.m-bottom-nav');
+      } else {
+        const vt = $(`#views button[data-v="${g.view}"]`);
+        if (vt && isMobileApp()) {
+          vt.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        }
+        markTarget(vt, 'BUKA TAB INI', '#views');
+      }
+    } else if (g.scaleScroll && S.view === 'scale') {
+      const scEl = $(g.scaleScroll, $('#view'));
+      if (scEl) markTarget(scEl, scEl.id === 'lockv' ? 'KUNCI TEBAKAN' : 'TIMBANG DI SINI', '#stage');
+    }
+    if (g.tab) {
+      if (isMobileApp() && curMTab !== 'actions') {
+        markTarget($('#m-nav-actions'), 'BUKA PANEL AKSI', '.m-bottom-nav');
+      } else if (S.tab !== g.tab) {
+        const dt = $(`#dtabs button[data-tab="${g.tab}"]`);
+        markTarget(dt, 'BUKA TAB INI', '#dock');
+      } else if (g.actionKey) {
+        const ab = $(`#actions button[data-k="${g.actionKey}"]`);
+        markTarget(ab, 'KLIK TINDAKAN', '#dock');
+      }
+    }
+    if (g.highlight4T) {
+      if (isMobileApp() && curMTab !== 'dx') {
+        markTarget($('#m-nav-dx'), 'TANDAI 4T', '.m-bottom-nav');
+      } else {
+        markTarget($('.dx'), 'TANDAI 4T DI SINI', '#dock');
+      }
+    }
+    if (g.doWait && !activeCoachTarget) {
+      markTarget($('#waitBtn'), 'MAJUKAN +1 MNT');
+    }
+    if (g.doFinish) {
+      if (isMobileApp() && curMTab !== 'dx') {
+        markTarget($('#m-nav-dx'), 'BUKA DEBRIEF', '.m-bottom-nav');
+      } else {
+        markTarget($('#endBtn'), 'AKHIRI & DEBRIEF', '.dx');
+      }
+    }
 
     /* Sync mobile bottom-nav coach guide dots & tap-to-expand */
     if (isMobileApp()) {
@@ -1463,6 +1814,7 @@
       bar.onclick = e => {
         if (e.target.closest('#coachGoBtn')) return;
         bar.classList.toggle('expanded');
+        requestAnimationFrame(syncCoachPointer);
       };
     }
 
@@ -1475,6 +1827,8 @@
         if (tgt) {
           tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
           tgt.classList.add('coach-next');
+          activeCoachTarget = tgt;
+          setTimeout(syncCoachPointer, 260);
         }
         return;
       }
@@ -1487,10 +1841,15 @@
         renderCoach();
         if (g.actionKey) {
           const ab = $(`#actions button[data-k="${g.actionKey}"]`);
-          if (ab) ab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (ab) {
+            ab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(syncCoachPointer, 260);
+          }
         }
       }
     };
+
+    requestAnimationFrame(syncCoachPointer);
   }
 
   function renderAll() { renderDock(); updateHud(); updateView(); renderCoach(); }
@@ -1528,6 +1887,8 @@
     renderAll();
     if (!OBSIM.S.learningMode) {
       finding('Laporan Awal', `<p>${OBSIM.S.c.brief}</p><p class="muted"><b>Mode Ujian aktif:</b> kelola kasus secara mandiri. Anda bisa menyalakan <b>🎓 Belajar</b> di kanan atas kapan saja.</p>`);
+    } else {
+      maybeAutoTour();
     }
   }
 
@@ -1538,6 +1899,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button class="hbtn learn-btn${curLearn ? ' on' : ''}" id="pickLearnOn">🎓 Mode Belajar (Dipandu step-by-step)</button>
         <button class="hbtn${!curLearn ? ' active' : ''}" id="pickLearnOff">📋 Mode Ujian (Mandiri tanpa panduan)</button>
+        <button class="hbtn" id="pickTourBtn" title="Lihat penjelasan singkat panel kiri, tengah, dan kanan">🗺️ Tur Panel (Pemula)</button>
       </div>
       <div class="cases">${CASES.map((c, i) => `
         <button class="opt" data-c="${i}">
@@ -1553,6 +1915,7 @@
     };
     $('#pickLearnOn').onclick = () => { chosenLearn = true; syncPick(); };
     $('#pickLearnOff').onclick = () => { chosenLearn = false; syncPick(); };
+    $('#pickTourBtn').onclick = () => { closeModal(); startPanelTour(true); };
     $$('#veil [data-c]').forEach(b => { b.onclick = () => start(+b.dataset.c, chosenLearn); });
   }
 
@@ -1654,11 +2017,18 @@
       toast(
         OBSIM.S.learningMode ? 'Mode Belajar Aktif' : 'Mode Belajar Dimatikan',
         OBSIM.S.learningMode
-          ? 'Panduan langkah demi langkah & alasan klinis ditampilkan di atas layar.'
+          ? 'Panduan langkah demi langkah, kotak menyala, & panah pemandu aktif.'
           : 'Layar panduan disembunyikan untuk latihan mandiri.',
         'good'
       );
     };
+    const tourBtn = $('#tourBtn');
+    if (tourBtn) tourBtn.onclick = () => startPanelTour(true);
+    window.addEventListener('resize', () => {
+      syncCoachPointer();
+      if (tourOpen()) positionTourStep();
+    });
+    window.addEventListener('scroll', syncCoachPointer, true);
     $('#timeModeBtn').onclick = () => {
       OBSIM.S.timeMode = OBSIM.S.timeMode === 'action' ? 'realtime' : 'action';
       syncTimeModeUI();
@@ -1720,7 +2090,7 @@
       if (sheet) {
         sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
         $$('.hbtn', sheet).forEach(btn => {
-          btn.addEventListener('click', () => { if (btn.id === 'refBtn' || btn.id === 'menu') closeSheet(); });
+          btn.addEventListener('click', () => { if (btn.id === 'refBtn' || btn.id === 'menu' || btn.id === 'tourBtn') closeSheet(); });
         });
       }
     }
@@ -1747,7 +2117,7 @@
     let n = 0;
     setInterval(() => {
       const S = OBSIM.S;
-      if (!S || S.over || S.timeMode === 'action' || S.paused || modalOpen() || document.hidden) return;
+      if (!S || S.over || S.timeMode === 'action' || S.paused || modalOpen() || tourOpen() || document.hidden) return;
       step(CFG.TICK_SEC * CFG.TIMESCALE * S.speed);
       n++;
       updateHud();
@@ -1772,6 +2142,6 @@
     log, toast, violate, mark, choose, finding,
     chartedQbl, shockIndex, controlled, labsNow, avpuNow,
     advanceTime, spendActionTime, actionSeconds, fmtDur,
-    setView, renderView, renderDock, renderCoach, renderAll, run, modalOpen, boot
+    setView, renderView, renderDock, renderCoach, renderAll, run, modalOpen, startPanelTour, boot
   };
 })(window);
